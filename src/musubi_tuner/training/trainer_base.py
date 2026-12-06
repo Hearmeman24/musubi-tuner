@@ -104,6 +104,23 @@ DIRECT_TIMESTEP_SAMPLING_METHODS = frozenset(
 )
 
 
+def seed_torch_per_process(seed: int, accelerator) -> None:
+    """Give every process its own torch RNG stream once the models and data loader are prepared.
+
+    ``set_seed(args.seed)`` seeds every process identically, and the training loop draws noise and
+    timesteps from the global torch RNG, so under ``accelerate launch --multi_gpu`` all processes
+    would draw the same noise and timestep each step. Called after ``accelerator.prepare``: the LoRA
+    initialisation before it stays identical on every process, and the data loader's shuffling uses
+    its own generator, synchronised by accelerate, so each process still gets different items. Python's
+    ``random`` (bucket shuffling, timestep bucket pools) is left alone. A single process is unchanged.
+    """
+    if accelerator.num_processes <= 1:
+        return
+    process_seed = seed + accelerator.process_index
+    torch.manual_seed(process_seed)  # also seeds every CUDA device
+    logger.info(f"process {accelerator.process_index}: torch RNG seeded with {process_seed} for noise and timesteps")
+
+
 def wandb_tracker_and_module(accelerator):
     """``(tracker, wandb)`` when a wandb tracker is active, else ``(None, None)``.
 
@@ -1849,6 +1866,7 @@ class NetworkTrainer:
             transformer.__dict__["_orig_mod"] = transformer  # for annoying accelerator checks
 
         network, optimizer, train_dataloader, lr_scheduler = accelerator.prepare(network, optimizer, train_dataloader, lr_scheduler)
+        seed_torch_per_process(args.seed, accelerator)
         training_model = network
 
         if args.gradient_checkpointing:
