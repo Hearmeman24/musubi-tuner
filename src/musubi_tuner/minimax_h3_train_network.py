@@ -728,6 +728,11 @@ class MiniMaxH3NetworkTrainer(NetworkTrainer):
             raise ValueError("MiniMax-H3 R1 requires --dit_dtype bfloat16")
         if args.block_swap_h2d_only and bool(args.blocks_to_swap) and not args.gradient_checkpointing:
             raise ValueError("MiniMax-H3 --block_swap_h2d_only training requires --gradient_checkpointing")
+        no_ckpt_blocks = getattr(args, "h3_no_ckpt_blocks", 0)
+        if no_ckpt_blocks < 0:
+            raise ValueError(f"--h3_no_ckpt_blocks must be >= 0, got {no_ckpt_blocks}")
+        if no_ckpt_blocks > 0 and not args.gradient_checkpointing:
+            raise ValueError("--h3_no_ckpt_blocks only applies with --gradient_checkpointing")
 
         focus_prob = float(args.h3_timestep_focus_prob)
         if not 0.0 <= focus_prob <= 1.0:
@@ -879,6 +884,12 @@ class MiniMaxH3NetworkTrainer(NetworkTrainer):
         accelerator: Accelerator,
         transformer,
     ) -> None:
+        if getattr(args, "h3_no_ckpt_blocks", 0):
+            transformer.set_no_checkpoint_blocks(args.h3_no_ckpt_blocks)
+            logger.info(
+                "MiniMax-H3 partial gradient checkpointing: blocks 0-%d run without checkpointing",
+                args.h3_no_ckpt_blocks - 1,
+            )
         # pre-quantized ConvRot INT8 checkpoints are detected during loading, so these
         # guards can only run once the effective base quantization is known
         is_convrot_int8 = bool(getattr(transformer, "is_convrot_int8", False))
@@ -1873,6 +1884,14 @@ def minimax_h3_setup_parser(parser: argparse.ArgumentParser) -> argparse.Argumen
         " density becomes prob + (1-prob)*(max-min)",
     )
     parser.add_argument("--dit_dtype", type=str, default=None, help="MiniMax-H3 DiT dtype; R1 requires bfloat16")
+    parser.add_argument(
+        "--h3_no_ckpt_blocks",
+        type=int,
+        default=0,
+        help="with --gradient_checkpointing, run the first N of the DiT blocks without checkpointing (0 = checkpoint"
+        " every block). Each skipped block saves one recompute per step and keeps its activations instead, so N is"
+        " bounded by GPU memory and the dataset's largest bucket; a too-large N runs out of memory mid-epoch.",
+    )
     parser.add_argument(
         "--convrot_int8",
         action="store_true",

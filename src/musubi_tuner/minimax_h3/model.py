@@ -708,6 +708,8 @@ class MiniMaxH3Model(nn.Module):
 
         self.gradient_checkpointing = False
         self.activation_cpu_offloading = False
+        # the first N blocks skip gradient checkpointing while it is enabled (0 = every block is checkpointed)
+        self.no_checkpoint_blocks = 0
         self.blocks_to_swap = 0
         self.offloader = None
         self._execution_device = torch.device(device) if device is not None else None
@@ -761,6 +763,18 @@ class MiniMaxH3Model(nn.Module):
     def enable_gradient_checkpointing(self, activation_cpu_offloading: bool = False) -> None:
         self.gradient_checkpointing = True
         self.activation_cpu_offloading = activation_cpu_offloading
+
+    def set_no_checkpoint_blocks(self, num_blocks: int) -> None:
+        """Run the first ``num_blocks`` DiT blocks without gradient checkpointing.
+
+        Each block left un-checkpointed skips one forward recompute in the backward pass and keeps its
+        activations in memory instead, so the right value depends on the free memory and the largest
+        training bucket. 0 checkpoints every block, the number of blocks checkpoints none.
+        """
+        num_blocks = int(num_blocks)
+        if not 0 <= num_blocks <= len(self.blocks):
+            raise ValueError(f"no_checkpoint_blocks must be in [0, {len(self.blocks)}], got {num_blocks}")
+        self.no_checkpoint_blocks = num_blocks
 
     def disable_gradient_checkpointing(self) -> None:
         self.gradient_checkpointing = False
@@ -1056,7 +1070,7 @@ class MiniMaxH3Model(nn.Module):
             if self.blocks_to_swap:
                 self.offloader.wait_for_block(index)
                 self._assert_block_device(block, index)
-            if self.gradient_checkpointing and self.training:
+            if self.gradient_checkpointing and self.training and index >= self.no_checkpoint_blocks:
                 forward_fn = block
                 if self.activation_cpu_offloading:
                     forward_fn = create_cpu_offloading_wrapper(forward_fn, execution_device)
