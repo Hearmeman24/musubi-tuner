@@ -13,6 +13,7 @@ import numpy as np
 import torch
 
 import musubi_tuner.cache_latents as cache_latents
+from musubi_tuner.training import dashboard_reporter
 from musubi_tuner.dataset import config_utils
 from musubi_tuner.dataset.architectures import ARCHITECTURE_MINIMAX_H3
 from musubi_tuner.dataset.audio_utils import add_audio_tolerance_arguments, apply_audio_tolerance_arguments
@@ -534,6 +535,12 @@ def setup_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    # reports this phase when DASHBOARD_JOB_ID and the storage settings are set; see training/dashboard_reporter.py
+    with dashboard_reporter.stage_from_env("caching_latents", model_type="minimax_h3"):
+        _main()
+
+
+def _main() -> None:
     args = setup_parser().parse_args()
     if args.disable_cudnn_backend:
         torch.backends.cudnn.enabled = False

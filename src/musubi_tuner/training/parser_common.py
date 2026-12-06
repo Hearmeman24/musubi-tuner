@@ -254,6 +254,20 @@ def _add_logging_args(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--log_config", action="store_true", help="log training configuration / 学習設定をログに出力する")
     parser.add_argument(
+        "--dashboard_job_id",
+        type=str,
+        default=None,
+        help="report progress, checkpoints and the final status of this run to an S3-compatible bucket under this job id"
+        " (default: DASHBOARD_JOB_ID). Storage settings come from the environment; without them nothing is reported."
+        " See musubi_tuner/training/dashboard_reporter.py",
+    )
+    parser.add_argument(
+        "--dashboard_trigger_word",
+        type=str,
+        default=None,
+        help="trigger word recorded with the run for --dashboard_job_id",
+    )
+    parser.add_argument(
         "--log_grad_metrics",
         action="store_true",
         help="log gradient norm metrics (grad/norm, grad/mean_norm, grad/max, pre-clipping) to the tracker."

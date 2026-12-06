@@ -8,6 +8,7 @@ from pathlib import Path
 import torch
 
 import musubi_tuner.cache_text_encoder_outputs as cache_text_encoder_outputs
+from musubi_tuner.training import dashboard_reporter
 from musubi_tuner.dataset import config_utils
 from musubi_tuner.dataset.architectures import ARCHITECTURE_MINIMAX_H3
 from musubi_tuner.dataset.cache_io import save_text_encoder_output_cache_minimax_h3
@@ -283,6 +284,12 @@ def setup_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    # reports this phase when DASHBOARD_JOB_ID and the storage settings are set; see training/dashboard_reporter.py
+    with dashboard_reporter.stage_from_env("caching_text_embeddings", model_type="minimax_h3"):
+        _main()
+
+
+def _main() -> None:
     args = setup_parser().parse_args()
     device = torch.device(args.device or ("cuda" if torch.cuda.is_available() else "cpu"))
 

@@ -677,6 +677,8 @@ class MiniMaxH3NetworkTrainer(NetworkTrainer):
         # batch observations already warned about (each one is logged once per run)
         self._warned_notices: set[str] = set()
 
+    dashboard_model_type = "minimax_h3"
+
     @property
     def architecture(self) -> str:
         return ARCHITECTURE_MINIMAX_H3

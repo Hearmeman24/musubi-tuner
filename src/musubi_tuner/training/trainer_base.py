@@ -58,6 +58,7 @@ from musubi_tuner.training.accelerator_setup import (
     collator_class,
     prepare_accelerator,
 )
+from musubi_tuner.training import dashboard_reporter
 from musubi_tuner.training.sampling_prompts import should_sample_at_epoch_end, should_sample_images
 from musubi_tuner.training.timesteps import (
     compute_density_for_timestep_sampling,
@@ -1477,7 +1478,21 @@ class NetworkTrainer:
 
     # endregion extension seams
 
+    # the model_type the dashboard reporter records (and puts in checkpoint names); None uses the architecture
+    dashboard_model_type: Optional[str] = None
+    dashboard = dashboard_reporter.NullReporter()
+
     def train(self, args):
+        self.dashboard = dashboard_reporter.for_training(args, self.dashboard_model_type or self.architecture)
+        try:
+            self._train(args)
+        except BaseException as e:
+            self.dashboard.finish(dashboard_reporter.RunState.FAILED, e)
+            raise
+        self.dashboard.finish(dashboard_reporter.RunState.COMPLETE)
+
+    def _train(self, args):
+        self.dashboard.stage("loading_model")
         if not self._validate_args_and_init(args):
             return
 
@@ -1964,6 +1979,14 @@ class NetworkTrainer:
         # accelerator.print(f"  total train batch size (with parallel & distributed & accumulation) / 総バッチサイズ（並列学習、勾配合計含む）: {total_batch_size}")
         accelerator.print(f"  gradient accumulation steps / 勾配を合計するステップ数 = {args.gradient_accumulation_steps}")
         accelerator.print(f"  total optimization steps / 学習ステップ数: {args.max_train_steps}")
+        self.dashboard.begin_training(
+            config=dashboard_reporter.training_config(args),
+            total_epochs=num_train_epochs,
+            total_steps=args.max_train_steps,
+            steps_per_epoch=num_update_steps_per_epoch,
+            num_train_items=train_dataset_group.num_train_items,
+            gpu=dashboard_reporter.gpu_info(accelerator),
+        )
 
         # reconstruct net_kwargs for metadata
         net_kwargs = {}
@@ -2282,6 +2305,13 @@ class NetworkTrainer:
                 avr_loss: float = loss_recorder.moving_average
                 logs = {"avr_loss": avr_loss}  # , "lr": lr_scheduler.get_last_lr()[0]}
                 progress_bar.set_postfix(**logs)
+                self.dashboard.step(
+                    global_step=global_step,
+                    epoch=epoch + 1,
+                    loss=current_loss,
+                    average_loss=avr_loss,
+                    logs={**loss_metrics, **grad_metrics},
+                )
 
                 if args.scale_weight_norms:
                     progress_bar.set_postfix(**{**max_mean_logs, **logs})
@@ -2313,6 +2343,7 @@ class NetworkTrainer:
                 if is_main_process and saving:
                     ckpt_name = train_utils.get_epoch_ckpt_name(args.output_name, epoch + 1)
                     save_model(ckpt_name, accelerator.unwrap_model(network), global_step, epoch + 1)
+                    self.dashboard.checkpoint(os.path.join(args.output_dir, ckpt_name), epoch + 1, global_step)
 
                     remove_epoch_no = train_utils.get_remove_epoch_no(args, epoch + 1)
                     if remove_epoch_no is not None:
@@ -2343,5 +2374,6 @@ class NetworkTrainer:
         if is_main_process:
             ckpt_name = train_utils.get_last_ckpt_name(args.output_name)
             save_model(ckpt_name, network, global_step, num_train_epochs, force_sync_upload=True)
+            self.dashboard.checkpoint(os.path.join(args.output_dir, ckpt_name), num_train_epochs, global_step)
 
             logger.info("model saved.")
