@@ -1656,6 +1656,8 @@ def test_compute_loss_is_video_mean_plus_weighted_audio_mean_mse():
     loss, metrics = trainer.compute_loss(_trainer_args(), output(), torch.tensor(0.25), object(), torch.bfloat16, torch.float32, 7)
 
     assert loss.item() == pytest.approx(12.0)
+    sigma = metrics.pop("noise/sigma_video/0")  # timestep 0.25 is a base sigma below zero; only its presence matters here
+    assert isinstance(sigma, float)
     assert metrics == {"loss/video": pytest.approx(10.0), "loss/audio": pytest.approx(2.0)}
 
     weighted = output()
@@ -3147,3 +3149,19 @@ def test_teacher_matching_bypasses_the_lora_on_a_real_network(monkeypatch):
     assert all(lora.enabled for lora in network.unet_loras)
     assert torch.isfinite(loss)
     assert metrics["teacher/base_sigma"] == pytest.approx(0.25)
+
+
+def test_compute_loss_logs_each_items_shifted_video_sigma():
+    from musubi_tuner.minimax_h3.sampling import shift_sigma
+
+    trainer = MiniMaxH3NetworkTrainer()
+    output = DiTOutput(
+        pred=torch.zeros(2, 1, 1, 1, 1),
+        target=torch.ones(2, 1, 1, 1, 1),
+        extra={"audio_loss_weight": torch.tensor(0.0)},
+    )
+    base = torch.tensor([0.1, 0.6])
+    _, metrics = trainer.compute_loss(_trainer_args(), output, base * 1000.0 + 1.0, object(), torch.bfloat16, torch.float32, 1)
+    expected = shift_sigma(base, _trainer_args().h3_shift_video)
+    assert metrics["noise/sigma_video/0"] == pytest.approx(float(expected[0]), abs=1e-5)
+    assert metrics["noise/sigma_video/1"] == pytest.approx(float(expected[1]), abs=1e-5)

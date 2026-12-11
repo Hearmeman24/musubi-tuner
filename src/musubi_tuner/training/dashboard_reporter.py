@@ -4,10 +4,18 @@ Off unless a job id is given (``--dashboard_job_id`` or ``DASHBOARD_JOB_ID``) an
 settings are in the environment. When on, the main process writes:
 
     runs/<job_id>/status.json    every ~10 s: stage, step, epoch, loss, rate, ETA, cost so far
-    runs/<job_id>/run.json       at start, after each uploaded checkpoint, and at the end
+    runs/<job_id>/run.json       at start, after each uploaded checkpoint, when an epoch ends, and at the end
     runs/<job_id>/metrics.jsonl  the tick series, rewritten whole about every 60 s
     lora-outputs/<job_id>/<output_name>_<branch>_epoch<N>.safetensors
                                  each saved epoch, listed in run.json ``checkpoints``
+
+run.json ``noise`` holds, per epoch, a histogram of the video sigmas the trainer drew (the
+``noise/sigma_video/<i>`` step logs, one per batch item) over NOISE_BINS equal bins of [0, 1],
+the summed unweighted video loss in each bin, and how many draws had the guidance loss applied:
+
+    {"bins": 40, "epochs": {"1": {"count": [...], "loss_sum": [...], "guided": 12}}}
+
+Only the main process reports, so in a multi-GPU run these are that GPU's draws.
 
 Both JSON files end as ``complete`` or ``failed``, also when training raises or receives SIGTERM.
 A process killed outright (SIGKILL, the OOM killer) cannot write anything; the reader is expected
@@ -49,6 +57,8 @@ CHECKPOINT_PREFIX = "lora-outputs"
 HEARTBEAT_S = 10.0
 METRICS_EVERY_TICKS = 6  # metrics.jsonl is rewritten whole, so less often than status.json
 UPLOAD_DRAIN_S = 1800.0  # how long the end of a run waits for checkpoint uploads still in flight
+NOISE_BINS = 40
+NOISE_SIGMA_PREFIX = "noise/sigma_video/"
 JOB_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 _SECRET_ARG_RE = re.compile(r"(token|secret|password|api_key|access_key)", re.I)
 # musubi's scalar log names -> the dashboard's musubi metric fields
@@ -320,6 +330,8 @@ class DashboardReporter:
         self.stages: list[dict] = []
         self.progress: dict = {"step": 0, "total_steps": None, "epoch": 0, "total_epochs": None, "loss": None}
         self.musubi_metrics: Optional[dict] = None
+        self.noise: dict[int, dict] = {}  # epoch -> {"count", "loss_sum", "guided"}
+        self._noise_written_epoch = 0
         self.started_at = started_at if started_at is not None else self.clock()
         self._adopt_running_status(started_at_given=started_at is not None)
         self.run: dict = {
@@ -355,6 +367,11 @@ class DashboardReporter:
             self.run["status"] = self.state.value
             self.run["stages"] = self.stages
             self.run["updated_at"] = self.clock()
+            if self.noise:
+                self.run["noise"] = {
+                    "bins": NOISE_BINS,
+                    "epochs": {str(epoch): self.noise[epoch] for epoch in sorted(self.noise)},
+                }
             snapshot = json.loads(json.dumps(self.run, default=str))
         self._put_json("run.json", snapshot)
 
@@ -448,7 +465,15 @@ class DashboardReporter:
                 status = self._status(now, point)
                 self._ticks += 1
                 flush = self._ticks % METRICS_EVERY_TICKS == 0
+                # an epoch has ended since run.json last carried the noise histogram
+                noise_due = self.write_run_json and any(
+                    self._noise_written_epoch < epoch < (progress["epoch"] or 0) for epoch in self.noise
+                )
+                if noise_due:
+                    self._noise_written_epoch = (progress["epoch"] or 0) - 1
             self._put_json("status.json", status)
+            if noise_due:
+                self._write_run()
             if flush:
                 self._write_metrics()
         except Exception as e:
@@ -533,8 +558,29 @@ class DashboardReporter:
                     del self._rate_points[:-11]
                 self.progress.update(step=int(global_step), epoch=int(epoch), loss=current)
                 self.musubi_metrics = metrics
+                if logs:
+                    self._record_noise(int(epoch), logs, current)
         except Exception as e:
             logger.warning("dashboard: step failed: %s", e)
+
+    def _record_noise(self, epoch: int, logs: Mapping[str, Any], loss: Optional[float]) -> None:
+        """Bin this step's drawn video sigmas into the epoch's histogram. Caller holds the lock."""
+        sigmas = [_finite(value) for name, value in logs.items() if name.startswith(NOISE_SIGMA_PREFIX)]
+        sigmas = [sigma for sigma in sigmas if sigma is not None]
+        if not sigmas:
+            return
+        video_loss = _finite(logs["loss/video"]) if "loss/video" in logs else loss
+        bucket = self.noise.setdefault(
+            epoch, {"count": [0] * NOISE_BINS, "loss_sum": [0.0] * NOISE_BINS, "guided": 0}
+        )
+        for sigma in sigmas:
+            index = min(NOISE_BINS - 1, max(0, int(sigma * NOISE_BINS)))
+            bucket["count"][index] += 1
+            if video_loss is not None:
+                bucket["loss_sum"][index] += video_loss
+        applied = _finite(logs.get("guidance/applied")) if "guidance/applied" in logs else None
+        if applied:
+            bucket["guided"] += len(sigmas)
 
     def checkpoint(self, path: str, epoch: int, step: int) -> None:
         """Queue a saved LoRA for upload; training does not wait for it."""

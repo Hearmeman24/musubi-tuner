@@ -375,3 +375,32 @@ def test_sigterm_becomes_system_exit():
 )
 def test_errors_are_described_for_people(error, text):
     assert dr.describe_error(error) == text
+
+
+def test_drawn_sigmas_are_binned_per_epoch_into_run_json():
+    store = MemoryStore()
+    reporter = _reporter(store)
+    reporter.begin_training(config={}, total_epochs=2, total_steps=4, steps_per_epoch=2)
+    draws = [(1, [0.95], 1.0), (1, [0.10, 0.12], 0.0), (2, [0.51], 1.0), (2, [0.999], 1.0)]
+    for step, (epoch, sigmas, applied) in enumerate(draws, start=1):
+        logs = {"loss/video": 0.2 * step, "guidance/applied": applied}
+        logs.update({f"noise/sigma_video/{i}": s for i, s in enumerate(sigmas)})
+        reporter.step(global_step=step, epoch=epoch, loss=1.0, logs=logs)
+        reporter.tick()
+    # epoch 1 ended when epoch 2 began, so the heartbeat already wrote it
+    noise = store.json("runs/job-123/run.json")["noise"]
+    assert noise["bins"] == 40 and "1" in noise["epochs"]
+    one = noise["epochs"]["1"]
+    assert one["count"][38] == 1 and one["count"][4] == 2 and sum(one["count"]) == 3
+    assert one["loss_sum"][4] == pytest.approx(0.8) and one["guided"] == 1
+    reporter.finish(RunState.COMPLETE)
+    two = store.json("runs/job-123/run.json")["noise"]["epochs"]["2"]
+    assert two["count"][20] == 1 and two["count"][39] == 1 and two["guided"] == 2
+
+
+def test_steps_without_sigma_logs_leave_no_noise_field():
+    store = MemoryStore()
+    reporter = _reporter(store)
+    reporter.step(global_step=1, epoch=1, loss=1.0, logs={"loss/video": 0.3})
+    reporter.finish(RunState.COMPLETE)
+    assert "noise" not in store.json("runs/job-123/run.json")

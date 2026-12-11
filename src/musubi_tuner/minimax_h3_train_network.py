@@ -706,8 +706,10 @@ class MiniMaxH3NetworkTrainer(NetworkTrainer):
                 " gating excludes from the audio loss; pass --video_only for image-only runs to skip the"
                 " audio-loss bookkeeping entirely"
             )
-        if args.timestep_sampling != "uniform":
-            raise ValueError("MiniMax-H3 supports --timestep_sampling uniform only")
+        if args.timestep_sampling not in ("uniform", "sigmoid", "logsnr"):
+            raise ValueError("MiniMax-H3 supports --timestep_sampling uniform, sigmoid or logsnr only")
+        if args.timestep_sampling != "uniform" and float(args.h3_timestep_focus_prob) > 0.0:
+            raise ValueError("MiniMax-H3 --timestep_sampling sigmoid/logsnr does not combine with --h3_timestep_focus_prob")
         if args.weighting_scheme != "none":
             raise ValueError("MiniMax-H3 supports --weighting_scheme none only")
         if float(args.discrete_flow_shift) != 1.0:
@@ -1661,6 +1663,20 @@ class MiniMaxH3NetworkTrainer(NetworkTrainer):
             focus_max=float(args.h3_timestep_focus_max),
             focus_prob=float(args.h3_timestep_focus_prob),
         )
+        if args.timestep_sampling == "sigmoid":
+            # ai-toolkit's flowmatch "sigmoid": the VIDEO sigma itself is sigmoid(N(0, scale)), no shift.
+            # Map u through the normal inverse CDF so stratified draws stay stratified, then store the
+            # matching pre-shift base so audio (--h3_shift_audio) and the guidance gate stay consistent.
+            z = torch.special.ndtri(u.clamp(1e-6, 1.0 - 1e-6)) * float(args.sigmoid_scale)
+            target = torch.sigmoid(z).clamp(lower, upper)
+        elif args.timestep_sampling == "logsnr":
+            # musubi's logsnr: logSNR ~ N(logit_mean, logit_std), VIDEO sigma = sigmoid(-logSNR / 2), no shift.
+            z = torch.special.ndtri(u.clamp(1e-6, 1.0 - 1e-6))
+            logsnr = float(args.logit_mean) + float(args.logit_std) * z
+            target = torch.sigmoid(-logsnr / 2.0).clamp(lower, upper)
+        if args.timestep_sampling in ("sigmoid", "logsnr"):
+            s = float(args.h3_shift_video)
+            base = target / (s - (s - 1.0) * target)
         sigma_video = shift_sigma(base, args.h3_shift_video).view(-1, 1, 1, 1, 1)
         # blended in fp32, stored in the cache dtype (the released FP16 video latents stay FP16)
         noisy_model_input = ((1.0 - sigma_video) * latents.float() + sigma_video * noise.float()).to(latents.dtype)
@@ -1676,7 +1692,7 @@ class MiniMaxH3NetworkTrainer(NetworkTrainer):
         network_dtype: torch.dtype,
         global_step: int,
     ) -> tuple[torch.Tensor, dict[str, float]]:
-        del timesteps, noise_scheduler, dit_dtype, global_step
+        del noise_scheduler, dit_dtype, global_step
         teacher_matching = bool(args.h3_teacher_matching)
         conditioned = bool(output.extra.get("teacher_conditioned", True))
         dc_weight = float(args.h3_teacher_loss_dc_weight)
@@ -1710,6 +1726,11 @@ class MiniMaxH3NetworkTrainer(NetworkTrainer):
             "loss/audio": audio_loss.detach(),
             **output.extra.get("guidance_log", {}),
         }
+        # each item's video sigma, for the dashboard reporter's noise-level histogram
+        if timesteps is not None:
+            sigma_video = shift_sigma((timesteps.detach().reshape(-1).float() - 1.0) / 1000.0, args.h3_shift_video)
+            for index in range(sigma_video.shape[0]):
+                logs[f"noise/sigma_video/{index}"] = sigma_video[index]
         total_loss = video_loss + weight * audio_loss
         if teacher_matching and not conditioned:
             # preservation-anchor step: user weight on top of the automatic focus compensation,
