@@ -117,6 +117,36 @@ def _flash3_output(result):
     return result[0] if isinstance(result, tuple) else result
 
 
+def _mask_is_query_independent(mask: Optional[torch.Tensor]) -> bool:
+    """True when an SDPA mask varies only over batch and key position (same for every head and query)."""
+    if mask is None:
+        return True
+    if mask.dim() == 4:  # [B, H, Lq, Lk]
+        return mask.shape[1] == 1 and mask.shape[2] == 1
+    return all(s == 1 for s in mask.shape[:-1])  # [Lk], [1, Lk], [1, 1, Lk]
+
+
+def _sdpa(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, mask, drop_rate: float, gqa: bool) -> torch.Tensor:
+    """SDPA on [B, H, L, D] tensors. For GQA (q has g times k/v's heads) fold each group of g query
+    heads into the query-length axis, [B, Hq, L, D] -> [B, Hkv, g*L, D], so every kv head is read
+    once instead of being copied g times; the grouping matches repeat_interleave(g, dim=1) (query
+    head h uses kv head h // g). Softmax is per query row, so this is exact. A mask that differs per
+    head or per query cannot follow the fold, so that case keeps the repeat_interleave path."""
+    if not gqa:
+        return torch.nn.functional.scaled_dot_product_attention(q, k, v, attn_mask=mask, dropout_p=drop_rate)
+    b, hq, lq, d = q.shape
+    hkv = k.shape[1]
+    g = hq // hkv
+    if _mask_is_query_independent(mask):
+        qg = q.reshape(b, hkv, g * lq, d)
+        x = torch.nn.functional.scaled_dot_product_attention(qg, k, v, attn_mask=mask, dropout_p=drop_rate)
+        return x.reshape(b, hq, lq, v.shape[-1])
+    # expand k/v heads to avoid SDPA's slow enable_gqa math path
+    k = k.repeat_interleave(g, dim=1)
+    v = v.repeat_interleave(g, dim=1)
+    return torch.nn.functional.scaled_dot_product_attention(q, k, v, attn_mask=mask, dropout_p=drop_rate)
+
+
 def attention(
     qkv_or_q: Union[torch.Tensor, list],
     k: Optional[torch.Tensor] = None,
@@ -154,9 +184,9 @@ def attention(
 
     # GQA: q may carry more heads than k/v (e.g. Krea 2 = 48 query / 12 kv heads). flash and
     # sageattn group heads natively inside the kernel (verified), so they ignore this. For the
-    # torch (SDPA) path we expand k/v to q's head count below instead of passing enable_gqa=True,
-    # because enable_gqa forces SDPA onto the slow math kernel (~7x slower than the fused kernels
-    # at K2 scale); the repeat is numerically identical. Revert to enable_gqa=True once PyTorch's
+    # torch (SDPA) path _sdpa folds each query-head group into the sequence axis instead of passing
+    # enable_gqa=True, because enable_gqa forces SDPA onto the slow math kernel (~7x slower than the
+    # fused kernels at K2 scale); the fold is exact. Revert to enable_gqa=True once PyTorch's
     # fused (flash / mem-efficient) kernels gain native GQA support. (q/k/v here are [B, L, H, D].)
     enable_gqa = q.shape[-2] != k.shape[-2]
 
@@ -216,12 +246,7 @@ def attention(
         if attn_params.split_attn:
             x = []
             for i in range(len(q)):
-                qi, ki, vi = q[i], k[i], v[i]
-                if enable_gqa:  # expand k/v heads to avoid SDPA's slow enable_gqa math path
-                    g = qi.shape[1] // ki.shape[1]  # [B, H, L, D] -> heads at dim 1
-                    ki = ki.repeat_interleave(g, dim=1)
-                    vi = vi.repeat_interleave(g, dim=1)
-                x_i = torch.nn.functional.scaled_dot_product_attention(qi, ki, vi, dropout_p=drop_rate)
+                x_i = _sdpa(q[i], k[i], v[i], None, drop_rate, enable_gqa)
                 q[i] = None
                 k[i] = None
                 v[i] = None
@@ -230,11 +255,7 @@ def attention(
             q, k, v = None, None, None
 
         else:
-            if enable_gqa:  # expand k/v heads to avoid SDPA's slow enable_gqa math path
-                g = q.shape[1] // k.shape[1]  # [B, H, L, D] -> heads at dim 1
-                k = k.repeat_interleave(g, dim=1)
-                v = v.repeat_interleave(g, dim=1)
-            x = torch.nn.functional.scaled_dot_product_attention(q, k, v, attn_mask=attn_params.attention_mask, dropout_p=drop_rate)
+            x = _sdpa(q, k, v, attn_params.attention_mask, drop_rate, enable_gqa)
             q, k, v = None, None, None
 
     elif attn_params.attn_mode == "xformers":
