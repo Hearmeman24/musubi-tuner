@@ -289,12 +289,17 @@ class SingleStreamBlock(nn.Module):
 
 
 class SingleStreamDiT(nn.Module):
-    def __init__(self, config: SingleMMDiTConfig, attn_mode: str = "torch", split_attn: bool = False):
+    def __init__(
+        self, config: SingleMMDiTConfig, attn_mode: str = "torch", split_attn: bool = False, seq_pad_multiple: int = 256
+    ):
         super().__init__()
         self.config = config
         # Backend for the shared attention ("torch"=SDPA, "flash", "sageattn", "xformers").
         self.attn_mode = attn_mode
         self.split_attn = split_attn
+        # The joint [image + text] sequence is padded to a multiple of this (1 = no padding).
+        assert seq_pad_multiple >= 1, f"seq_pad_multiple must be >= 1, got {seq_pad_multiple}"
+        self.seq_pad_multiple = seq_pad_multiple
 
         headdim = config.features // config.heads
         axes = [
@@ -428,11 +433,13 @@ class SingleStreamDiT(nn.Module):
 
         combined = torch.cat((img, context), dim=1)  # image first, then text
 
-        # Pad the combined sequence to a multiple of 256 to keep compiled kernel shapes stable.
-        # The pad lands on the text tail; extending txtmask with False makes the shared attention
-        # machinery (cu_seqlens / key-padding mask / trim) exclude it, so it is numerically inert.
+        # Pad the combined sequence to a multiple of seq_pad_multiple (default 256) to keep compiled
+        # kernel shapes stable; 1 disables it. Pad tokens still run through every Linear, so a smaller
+        # multiple trades fewer wasted tokens for more distinct shapes. The pad lands on the text tail;
+        # extending txtmask with False makes the shared attention machinery (cu_seqlens / key-padding
+        # mask / trim) exclude it, so it is numerically inert.
         fulllen = combined.shape[1]
-        padlen = (-fulllen) % 256
+        padlen = (-fulllen) % self.seq_pad_multiple
         if padlen > 0:
             combined = F.pad(combined, (0, 0, 0, padlen))
             pos = F.pad(pos, (0, 0, 0, padlen))

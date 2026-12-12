@@ -84,6 +84,9 @@ class Krea2NetworkTrainer(NetworkTrainer):
         # stashes (load_krea2_dit_state_dict); not wired up yet.
         if args.convrot_int8 and args.turbo_dit:
             raise ValueError("--convrot_int8 is not supported together with --turbo_dit yet; omit one of them.")
+        seq_pad_multiple = getattr(args, "krea2_seq_pad_multiple", 256)
+        if seq_pad_multiple < 1:
+            raise ValueError(f"--krea2_seq_pad_multiple must be >= 1 (1 = no padding), got {seq_pad_multiple}.")
         if args.convrot_int8_bwd == "int8" and not args.convrot_int8:
             raise ValueError("--convrot_int8_bwd int8 requires --convrot_int8.")
         # RAW-train / Turbo-sample: the recommended K2 LoRA workflow is to train on the RAW
@@ -448,13 +451,15 @@ class Krea2NetworkTrainer(NetworkTrainer):
             split_attn=split_attn,
             convrot_int8=args.convrot_int8,
             convrot_int8_bwd=args.convrot_int8_bwd,
+            seq_pad_multiple=getattr(args, "krea2_seq_pad_multiple", 256),
         )
         return model
 
     def compile_transformer(self, args, transformer):
         model = transformer  # SingleStreamDiT
         # Compile the per-block SingleStreamBlocks (the heavy, repeated compute). The forward
-        # already pads the combined sequence to a multiple of 256 to keep kernel shapes stable.
+        # already pads the combined sequence to a multiple of --krea2_seq_pad_multiple (default 256)
+        # to keep kernel shapes stable.
         # When block swap is on, exclude the swap blocks' Linears from compile (cf. zimage/qwen_image).
         # ConvRot int8 Linears are also excluded: the custom autograd.Function + autotuned Triton
         # kernels are not dynamo-traceable.
@@ -561,6 +566,14 @@ def krea2_setup_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentPars
         choices=["bf16", "int8"],
         help="backward mode for --convrot_int8. bf16 (default): transient dequantized matmul, most accurate. "
         "int8: reuse the fused int8 GEMM for grad_x (faster, quantizes gradients slightly, requires triton).",
+    )
+    parser.add_argument(
+        "--krea2_seq_pad_multiple",
+        type=int,
+        default=256,
+        help="Pad the joint image+text token sequence to a multiple of this (default 256, keeps torch.compile "
+        "shapes stable). Pad tokens run through every Linear in every block, so a smaller value (e.g. 64) "
+        "wastes less compute at the cost of more distinct shapes. 1 = no padding. Does not change the math.",
     )
     parser.add_argument(
         "--text_encoder",

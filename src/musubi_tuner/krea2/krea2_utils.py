@@ -60,6 +60,7 @@ def load_krea2_dit(
     lora_multipliers: Optional[list] = None,
     convrot_int8: bool = False,
     convrot_int8_bwd: str = "bf16",
+    seq_pad_multiple: int = 256,
 ) -> SingleStreamDiT:
     """Build the K2 single-stream MMDiT on meta and load weights (assign=True).
 
@@ -94,7 +95,7 @@ def load_krea2_dit(
         + (f" (+{len(lora_weights)} LoRA merged)" if has_lora else "")
     )
     with torch.device("meta"):
-        dit = SingleStreamDiT(config, attn_mode=attn_mode, split_attn=split_attn)
+        dit = SingleStreamDiT(config, attn_mode=attn_mode, split_attn=split_attn, seq_pad_multiple=seq_pad_multiple)
 
     quantized = fp8_scaled or convrot_int8
     if quantized or has_lora:
