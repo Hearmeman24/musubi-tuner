@@ -524,7 +524,9 @@ class Krea2NetworkTrainer(NetworkTrainer):
             context.requires_grad_(True)
 
         with accelerator.autocast():
-            model_pred = model(img=img_tokens, context=context, t=t, pos=pos, mask=mask)  # (B, h*w, c*ph*pw)
+            model_pred = model(
+                img=img_tokens, context=context, t=t, pos=pos, mask=mask, txt_seq_lens=txt_seq_lens
+            )  # (B, h*w, c*ph*pw)
 
         # unpatchify to latent space (B, C, 1, H, W)
         model_pred = rearrange(model_pred, "b (h w) (c ph pw) -> b c (h ph) (w pw)", ph=patch, pw=patch, h=h_, w=w_)

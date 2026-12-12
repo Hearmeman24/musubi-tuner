@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 import torch
-from typing import Optional, Union
+from typing import Optional, Sequence, Union
 
 try:
     import flash_attn
@@ -41,6 +41,12 @@ class AttentionParams:
     seqlens: Optional[torch.Tensor] = None
     cu_seqlens: Optional[torch.Tensor] = None
     max_seqlen: Optional[int] = None
+    # Host-side (plain Python) answer to "do all samples share one valid length?", so attention()
+    # can decide the equal-length trim without a GPU->CPU sync (and a torch.compile graph break)
+    # on every call. Only set when the caller passes host_text_seqlens; otherwise attention()
+    # inspects `seqlens` on the device as before.
+    seqlens_on_host: bool = False
+    uniform_seqlen: Optional[int] = None  # shared valid length (img_len + text) when seqlens_on_host and all equal
 
     def __post_init__(self):
         if self.attn_mode == "sdpa":
@@ -52,8 +58,15 @@ class AttentionParams:
 
     @staticmethod
     def create_attention_params_from_mask(
-        attn_mode: Optional[str], split_attn: bool, img_len: Optional[int], attention_mask: Optional[torch.Tensor]
+        attn_mode: Optional[str],
+        split_attn: bool,
+        img_len: Optional[int],
+        attention_mask: Optional[torch.Tensor],
+        host_text_seqlens: Optional[Sequence[int]] = None,
     ) -> "AttentionParams":
+        """host_text_seqlens: optional per-sample valid text lengths as Python ints (must agree with
+        attention_mask, a valid-prefix mask). When given, the equal-length trim in attention() is
+        decided here on the host instead of by a device-side check on every attention call."""
         if attention_mask is None:
             # No attention mask provided: assume all tokens are valid
             return AttentionParams(attn_mode, split_attn, None, None, None, None, None)
@@ -62,16 +75,25 @@ class AttentionParams:
             seqlens = attention_mask.sum(dim=1).to(torch.int32) + img_len  # [B]
             max_seqlen = attention_mask.shape[1] + img_len
 
+            host_kwargs = {}
+            if host_text_seqlens is not None:
+                host_lens = [int(n) + img_len for n in host_text_seqlens]
+                uniform = all(n == host_lens[0] for n in host_lens)
+                host_kwargs = dict(seqlens_on_host=True, uniform_seqlen=host_lens[0] if uniform else None)
+
             if split_attn:
                 # cu_seqlens is not needed for split attention
-                return AttentionParams(attn_mode, split_attn, img_len, attention_mask, seqlens, None, max_seqlen)
+                return AttentionParams(attn_mode, split_attn, img_len, attention_mask, seqlens, None, max_seqlen, **host_kwargs)
 
-            # Convert attention mask to cumulative sequence lengths for flash attention
-            batch_size = attention_mask.shape[0]
-            cu_seqlens = torch.zeros([2 * batch_size + 1], dtype=torch.int32, device=attention_mask.device)
-            for i in range(batch_size):
-                cu_seqlens[2 * i + 1] = i * max_seqlen + seqlens[i]  # end of valid tokens for query
-                cu_seqlens[2 * i + 2] = (i + 1) * max_seqlen  # end of all tokens for query
+            # Convert attention mask to cumulative sequence lengths for the varlen kernels. Only
+            # flash / flash3 / sageattn read cu_seqlens; skip the per-sample device loop otherwise.
+            cu_seqlens = None
+            if attn_mode in ("flash", "flash3", "sageattn"):
+                batch_size = attention_mask.shape[0]
+                cu_seqlens = torch.zeros([2 * batch_size + 1], dtype=torch.int32, device=attention_mask.device)
+                for i in range(batch_size):
+                    cu_seqlens[2 * i + 1] = i * max_seqlen + seqlens[i]  # end of valid tokens for query
+                    cu_seqlens[2 * i + 2] = (i + 1) * max_seqlen  # end of all tokens for query
 
             # Expand attention mask to include image tokens
             attention_mask = torch.nn.functional.pad(attention_mask, (img_len, 0), value=1)  # [B, img_len + L]
@@ -85,7 +107,9 @@ class AttentionParams:
             elif attn_mode == "torch":
                 attention_mask = attention_mask[:, None, None, :].to(torch.bool)  # [B, 1, 1, img_len + L]
 
-            return AttentionParams(attn_mode, split_attn, img_len, attention_mask, seqlens, cu_seqlens, max_seqlen)
+            return AttentionParams(
+                attn_mode, split_attn, img_len, attention_mask, seqlens, cu_seqlens, max_seqlen, **host_kwargs
+            )
 
 
 def _flash3_output(result):
@@ -145,8 +169,14 @@ def attention(
         and attn_params.seqlens is not None
         and (attn_params.attn_mode != "flash" and attn_params.attn_mode != "sageattn")
     ):
-        if torch.all(attn_params.seqlens == attn_params.seqlens[0]):
+        if attn_params.seqlens_on_host:
+            # decided on the host by the caller: no device sync, no data-dependent branch
+            seqlen = attn_params.uniform_seqlen
+        elif torch.all(attn_params.seqlens == attn_params.seqlens[0]):
             seqlen = attn_params.seqlens[0].item()
+        else:
+            seqlen = None
+        if seqlen is not None:
             q = q[:, :seqlen]
             k = k[:, :seqlen]
             v = v[:, :seqlen]

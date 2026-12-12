@@ -401,7 +401,11 @@ class SingleStreamDiT(nn.Module):
         t: Tensor,
         pos: Tensor,
         mask: Tensor | None = None,
+        txt_seq_lens: list[int] | None = None,
     ) -> Tensor:
+        """txt_seq_lens: optional per-sample valid text lengths (Python ints, matching the text part of
+        `mask`). When omitted they are read from the mask once here, so the attention calls inside the
+        blocks never sync with the GPU to decide whether all samples share one length."""
         img = self.first(img)
         t = self.tmlp(temb(t, self.config.tdim, device=img.device, dtype=img.dtype))
         tvec = self.tproj(t)
@@ -410,11 +414,15 @@ class SingleStreamDiT(nn.Module):
         # The text-only key-padding mask is therefore the tail beyond the image tokens.
         imglen = img.shape[1]
         txtmask = mask[:, imglen:]  # (B, txt_len) bool
+        if txt_seq_lens is None:
+            txt_seq_lens = txtmask.sum(dim=1).tolist()  # one host sync per forward, outside the blocks
 
         # Text fusion is a self-attention over text tokens only (img_len=0). The per-layer
         # blocks see every token (no mask); the refiner masks padding via txtmask.
         txt_attn_params_nomask = AttentionParams.create_attention_params_from_mask(self.attn_mode, self.split_attn, 0, None)
-        txt_attn_params = AttentionParams.create_attention_params_from_mask(self.attn_mode, self.split_attn, 0, txtmask)
+        txt_attn_params = AttentionParams.create_attention_params_from_mask(
+            self.attn_mode, self.split_attn, 0, txtmask, host_text_seqlens=txt_seq_lens
+        )
         context = self.txtfusion(context, txt_attn_params_nomask, txt_attn_params)
         context = self.txtmlp(context)
 
@@ -433,7 +441,9 @@ class SingleStreamDiT(nn.Module):
         # Main blocks: bidirectional attention over [image (img_len, all valid) + text (padded)].
         # Image-first ordering keeps each sample's valid tokens a contiguous prefix, which the
         # shared varlen path requires.
-        attn_params = AttentionParams.create_attention_params_from_mask(self.attn_mode, self.split_attn, imglen, txtmask)
+        attn_params = AttentionParams.create_attention_params_from_mask(
+            self.attn_mode, self.split_attn, imglen, txtmask, host_text_seqlens=txt_seq_lens
+        )
 
         freqs = self.posemb(pos)
 
