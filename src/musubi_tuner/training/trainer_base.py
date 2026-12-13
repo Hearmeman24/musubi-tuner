@@ -91,6 +91,7 @@ SS_METADATA_MINIMUM_KEYS = [
 DIRECT_TIMESTEP_SAMPLING_METHODS = frozenset(
     {
         "uniform",
+        "uniform_shift",
         "sigmoid",
         "shift",
         "flux_shift",
@@ -656,6 +657,14 @@ class NetworkTrainer:
                         t = torch.sigmoid(args.sigmoid_scale * randn(batch_size, org_timesteps))
                     else:
                         t = rand(batch_size, org_timesteps)
+
+                elif args.timestep_sampling == "uniform_shift":
+                    # Uniform t, then the flow-matching time shift. Unlike "shift", which shifts a
+                    # logit-normal draw that is concentrated mid-range, this keeps the uniform
+                    # spread across noise levels (e.g. shift 3 puts ~5.6% of samples below sigma 0.15).
+                    shift = args.discrete_flow_shift
+                    t = rand(batch_size, org_timesteps)
+                    t = (t * shift) / (1 + (shift - 1) * t)
 
                 elif args.timestep_sampling == "ideogram4_shift":
                     h, w = latents.shape[-2:]

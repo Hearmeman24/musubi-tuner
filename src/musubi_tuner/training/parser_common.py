@@ -459,6 +459,7 @@ def _add_timestep_args(parser: argparse.ArgumentParser) -> None:
         choices=[
             "sigma",
             "uniform",
+            "uniform_shift",
             "sigmoid",
             "shift",
             "flux_shift",
@@ -471,7 +472,8 @@ def _add_timestep_args(parser: argparse.ArgumentParser) -> None:
             "qinglong_qwen",
         ],
         default="sigma",
-        help="Method to sample timesteps: sigma-based, uniform random, sigmoid of random normal, shift of sigmoid and flux shift."
+        help="Method to sample timesteps: sigma-based, uniform random, uniform random shifted by --discrete_flow_shift (uniform_shift),"
+        " sigmoid of random normal, shift of sigmoid and flux shift."
         " / タイムステップをサンプリングする方法：sigma、random uniform、random normalのsigmoid、sigmoidのシフト、flux shift。",
     )
     parser.add_argument(
