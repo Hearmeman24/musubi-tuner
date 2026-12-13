@@ -9,6 +9,7 @@ from musubi_tuner.dataset import config_utils
 from musubi_tuner.dataset.config_utils import BlueprintGenerator, ConfigSanitizer
 from musubi_tuner.dataset.image_video_dataset import ARCHITECTURE_IDEOGRAM4, ItemInfo, save_text_encoder_output_cache_ideogram4
 from musubi_tuner.ideogram4 import ideogram4_utils
+from musubi_tuner.ideogram4.guidance_loss import save_guidance_uncond_cache
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -66,7 +67,27 @@ def setup_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
         action="store_true",
         help="warn instead of failing on structured-caption issues when --validate_caption_structure is enabled",
     )
+    parser.add_argument(
+        "--uncond_output",
+        type=str,
+        default=None,
+        help="also write the blank-prompt features (--uncond_text) to this safetensors path,"
+        " for --ideogram4_guidance_loss_uncond_cache in training",
+    )
+    parser.add_argument(
+        "--uncond_text",
+        type=str,
+        default="",
+        help="prompt of the guidance-loss uncond features for --uncond_output (default: the empty prompt)",
+    )
     return parser
+
+
+def write_uncond_cache(tokenizer, text_encoder, path: str, text: str, device: torch.device) -> None:
+    with torch.no_grad():
+        features = ideogram4_utils.encode_prompt_to_features(tokenizer, text_encoder, text, device)
+    save_guidance_uncond_cache(path, features, text)
+    logger.info(f"Saved Ideogram guidance-loss uncond features ({features.shape[0]} tokens, text={text!r}) to {path}")
 
 
 def main():
@@ -94,6 +115,8 @@ def main():
         dtype=text_encoder_dtype,
         disable_mmap=args.disable_numpy_memmap if hasattr(args, "disable_numpy_memmap") else False,
     )
+    if args.uncond_output:
+        write_uncond_cache(tokenizer, text_encoder_model, args.uncond_output, args.uncond_text, device)
 
     def encode(batch: List[ItemInfo]):
         encode_and_save_batch(

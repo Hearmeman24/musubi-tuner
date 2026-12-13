@@ -5,6 +5,11 @@ import logging
 import os
 from typing import Optional
 
+try:
+    from typing import assert_never
+except ImportError:  # Python 3.10
+    from typing_extensions import assert_never
+
 import torch
 from accelerate import init_empty_weights
 from PIL import Image
@@ -34,6 +39,7 @@ from musubi_tuner.ideogram4.ideogram4_quantized_loading import (
 )
 from musubi_tuner.ideogram4.latent_norm import get_latent_norm
 from musubi_tuner.ideogram4.sampler_configs import PRESETS
+from musubi_tuner.ideogram4.variants import SPECS, CfgMode, Ideogram4Variant, detect_variant_from_shapes
 from musubi_tuner.modules.fp8_optimization_utils import apply_fp8_monkey_patch
 from musubi_tuner.utils import safetensors_utils
 from musubi_tuner.utils.lora_utils import load_safetensors_with_lora_and_fp8
@@ -195,6 +201,22 @@ def _prepare_qwen3_vl_fp8_state_dict(
     return prepared
 
 
+def read_ideogram4_dit_header(path: str) -> tuple[dict[str, list[int]], dict[str, str]]:
+    """Cheap header peek (no tensor data): ``({key: shape}, metadata)``."""
+    if path is None or not os.path.isfile(path):
+        raise FileNotFoundError(f"Ideogram 4 component file not found: {path}")
+    with safetensors_utils.MemoryEfficientSafeOpen(path) as f:
+        header = f.header
+    shapes = {k: list(v["shape"]) for k, v in header.items() if k != "__metadata__"}
+    return shapes, dict(header.get("__metadata__", {}) or {})
+
+
+def detect_ideogram4_variant(path: str) -> Ideogram4Variant:
+    """Detect Ideogram 4 vs 4.6 from the DiT checkpoint's keys (header only)."""
+    shapes, _ = read_ideogram4_dit_header(path)
+    return detect_variant_from_shapes(shapes)
+
+
 def load_ideogram4_transformer(
     path: str,
     *,
@@ -206,24 +228,38 @@ def load_ideogram4_transformer(
     attn_mode: str = "torch",
     split_attn: bool = False,
 ) -> Ideogram4Transformer:
-    validate_local_safetensors(path, expected_model_type)
+    # The variant is detected once, from the header. Ideogram 4.6 checkpoints carry no model_type
+    # metadata (only {"format": "pt"}), so the model_type check applies to Ideogram 4 only.
+    shapes, metadata = read_ideogram4_dit_header(path)
+    keys = list(shapes)
+    variant = detect_variant_from_shapes(shapes)
+    spec = SPECS[variant]
+    if variant == Ideogram4Variant.V4 and expected_model_type is not None and metadata.get("model_type") != expected_model_type:
+        raise ValueError(f"{path} has safetensors model_type={metadata.get('model_type')!r}, expected {expected_model_type!r}")
+    if config is None:
+        config = Ideogram4Config(ref_in_channels=spec.ref_in_channels)
+    elif config.ref_in_channels != spec.ref_in_channels:
+        raise ValueError(
+            f"{path} is {variant.value} (ref_in_channels={spec.ref_in_channels}) but the given config has"
+            f" ref_in_channels={config.ref_in_channels}"
+        )
     device = torch.device(device)
 
-    # Cheap header peek (no tensor data loaded) to detect the checkpoint format.
-    with safetensors_utils.MemoryEfficientSafeOpen(path) as f:
-        keys = f.keys()
     is_bnb4bit = is_bnb4bit_state_dict(keys)
     is_prequant_fp8 = any(k.endswith(FP8_SCALE_SUFFIX) for k in keys)
+    if variant != Ideogram4Variant.V4 and (is_bnb4bit or is_prequant_fp8):
+        raise ValueError(f"{path}: quantized {variant.value} checkpoints are not supported; use the BF16 weights")
 
     if is_bnb4bit:
         # bnb 4-bit checkpoints stay on the dedicated quantized loader for now.
         if device.type != "cuda":
             raise ValueError(f"bnb 4-bit weights require a CUDA device, got device={device}")
         state_dict = _load_state_dict(path, device="cpu", disable_mmap=disable_mmap)
-        model = Ideogram4Transformer(config or Ideogram4Config(), attn_mode=attn_mode, split_attn=split_attn)
+        model = Ideogram4Transformer(config, attn_mode=attn_mode, split_attn=split_attn)
         swap_linears_to_bnb4bit(model, compute_dtype=dtype)
         load_bnb4bit_state_dict(model, state_dict, device=device, dtype=dtype)
         model.eval()
+        model.variant = variant
         return model
 
     if is_prequant_fp8:
@@ -232,7 +268,7 @@ def load_ideogram4_transformer(
         # layout, and apply_fp8_monkey_patch installs the dequantizing forward on each Linear.
         require_fp8_dtype()
         with init_empty_weights():
-            model = Ideogram4Transformer(config or Ideogram4Config(), attn_mode=attn_mode, split_attn=split_attn)
+            model = Ideogram4Transformer(config, attn_mode=attn_mode, split_attn=split_attn)
         hooks = safetensors_utils.WeightTransformHooks(split_hook=_make_ideogram4_comfy_fp8_split_hook(dtype))
         sd = load_safetensors_with_lora_and_fp8(
             model_files=path,
@@ -252,15 +288,17 @@ def load_ideogram4_transformer(
         model.load_state_dict(sd, strict=True, assign=True)
         model.to(device)
         model.eval()
+        model.variant = variant
         return model
 
     # plain (bf16/fp16/fp32) weights
     state_dict = _load_state_dict(path, device="cpu", disable_mmap=disable_mmap)
     with init_empty_weights():
-        model = Ideogram4Transformer(config or Ideogram4Config(), attn_mode=attn_mode, split_attn=split_attn)
+        model = Ideogram4Transformer(config, attn_mode=attn_mode, split_attn=split_attn)
     model.load_state_dict(state_dict, strict=True, assign=True)
     model.to(device=device, dtype=dtype)
     model.eval()
+    model.variant = variant
     return model
 
 
@@ -606,8 +644,14 @@ def _iter_denoising_steps(params, schedule, step_intervals: torch.Tensor):
         official_index = params.num_steps - 1 - step
         t_val = float(schedule(step_intervals[official_index + 1].unsqueeze(0)).item())
         s_val = float(schedule(step_intervals[official_index].unsqueeze(0)).item())
+        if official_index == 0 and params.end_at_clean:
+            s_val = 1.0  # model time 1.0 = sigma 0: the last step lands on the clean image
         guidance = params.guidance_schedule[params.num_steps - 1 - step]
         yield t_val, s_val, guidance
+
+
+def get_sampler_schedule(params, height: int, width: int):
+    return get_schedule_for_resolution((height, width), known_mean=params.mu, std=params.std, alpha=params.resolution_alpha)
 
 
 @torch.no_grad()
@@ -620,16 +664,24 @@ def generate_images(
     width: int,
     sampler_preset: str,
     device: torch.device,
+    cfg_mode: CfgMode,
     unconditional_transformer: Optional[Ideogram4Transformer] = None,
     unconditional_text_features: Optional[list[torch.Tensor]] = None,
     seed: Optional[int] = None,
     show_progress: bool = True,
     initial_sigma: Optional[float] = None,
 ) -> list[Image.Image]:
+    """Sample images. ``cfg_mode`` comes from ``variants.resolve_cfg_mode`` and decides how each
+    step combines predictions:
+
+    - NONE: one conditional forward per step; no negative inputs may be given.
+    - SINGLE_DIT: the conditional DiT also runs ``unconditional_text_features`` (zeros if omitted).
+    - UNCOND_DIT: ``unconditional_transformer`` runs the image-only negative.
+    """
     if sampler_preset not in PRESETS:
         raise ValueError(f"unknown Ideogram 4 sampler preset {sampler_preset!r}; choices: {sorted(PRESETS)}")
     params = PRESETS[sampler_preset]
-    schedule = get_schedule_for_resolution((height, width), known_mean=params.mu, std=params.std)
+    schedule = get_sampler_schedule(params, height, width)
     step_intervals = make_step_intervals(params.num_steps).to(device)
 
     inputs = build_sequence_inputs_from_features(text_features, height, width, device=device)
@@ -645,28 +697,83 @@ def generate_images(
         generator.manual_seed(seed)
     z = torch.randn(batch_size, num_image_tokens, latent_dim, dtype=torch.float32, device=device, generator=generator)
     text_z_padding = torch.zeros(batch_size, max_text_tokens, latent_dim, dtype=torch.float32, device=device)
-
     cond_features = inputs["llm_features"].to(device=device, dtype=torch.float32)
-    if unconditional_transformer is None:
+
+    def positive_velocity(z: torch.Tensor, t: torch.Tensor) -> torch.Tensor:
+        out = conditional_transformer(
+            llm_features=cond_features,
+            x=torch.cat([z, text_z_padding], dim=1),
+            t=t,
+            position_ids=inputs["position_ids"],
+            attention_mask=inputs["attention_mask"],
+            indicator=inputs["indicator"],
+        )
+        return out[:, :num_image_tokens]
+
+    # Each mode builds the per-step velocity once; the loop below is mode-agnostic. (An if/elif chain
+    # ending in assert_never rather than `match`: ruff targets py39 in this repo.)
+    if cfg_mode == CfgMode.NONE:
+        if unconditional_transformer is not None or unconditional_text_features is not None:
+            raise ValueError("cfg_mode NONE takes no unconditional transformer or features")
+
+        def guided_velocity(z: torch.Tensor, t: torch.Tensor, gw: float) -> torch.Tensor:
+            del gw
+            return positive_velocity(z, t)
+
+    elif cfg_mode == CfgMode.SINGLE_DIT:
+        if unconditional_transformer is not None:
+            raise ValueError("cfg_mode SINGLE_DIT reuses the conditional DiT; got an unconditional transformer")
         if unconditional_text_features is None:
             unconditional_text_features = [torch.zeros_like(features) for features in text_features]
         if len(unconditional_text_features) != len(text_features):
             raise ValueError("unconditional_text_features must have the same batch size as text_features")
         negative_inputs = build_sequence_inputs_from_features(unconditional_text_features, height, width, device=device)
         # Match the negative llm_features dtype to cond_features (float32), mirroring the
-        # build_negative_image_inputs branch so both CFG paths feed the DiT the same dtype.
-        negative_inputs["llm_features"] = negative_inputs["llm_features"].to(device=device, dtype=cond_features.dtype)
-        neg_max_text_tokens = int(negative_inputs["max_text_tokens"])
-        neg_text_z_padding = torch.zeros(batch_size, neg_max_text_tokens, latent_dim, dtype=torch.float32, device=device)
-    else:
+        # UNCOND_DIT branch so both CFG paths feed the DiT the same dtype.
+        negative_features = negative_inputs["llm_features"].to(device=device, dtype=cond_features.dtype)
+        neg_text_z_padding = torch.zeros(
+            batch_size, int(negative_inputs["max_text_tokens"]), latent_dim, dtype=torch.float32, device=device
+        )
+
+        def guided_velocity(z: torch.Tensor, t: torch.Tensor, gw: float) -> torch.Tensor:
+            pos_v = positive_velocity(z, t)
+            neg_out = conditional_transformer(
+                llm_features=negative_features,
+                x=torch.cat([z, neg_text_z_padding], dim=1),
+                t=t,
+                position_ids=negative_inputs["position_ids"],
+                attention_mask=negative_inputs["attention_mask"],
+                indicator=negative_inputs["indicator"],
+            )
+            neg_v = neg_out[:, :num_image_tokens]
+            return gw * pos_v + (1.0 - gw) * neg_v
+
+    elif cfg_mode == CfgMode.UNCOND_DIT:
+        if unconditional_transformer is None:
+            raise ValueError("cfg_mode UNCOND_DIT requires an unconditional transformer")
+        if unconditional_text_features is not None:
+            raise ValueError("cfg_mode UNCOND_DIT uses an image-only negative; got unconditional text features")
         negative_inputs = build_negative_image_inputs(
             inputs,
             feature_dim=cond_features.shape[-1],
             dtype=cond_features.dtype,
             device=device,
         )
-        neg_max_text_tokens = 0
-        neg_text_z_padding = None
+
+        def guided_velocity(z: torch.Tensor, t: torch.Tensor, gw: float) -> torch.Tensor:
+            pos_v = positive_velocity(z, t)
+            neg_v = unconditional_transformer(
+                llm_features=negative_inputs["llm_features"],
+                x=z,
+                t=t,
+                position_ids=negative_inputs["position_ids"],
+                attention_mask=negative_inputs["attention_mask"],
+                indicator=negative_inputs["indicator"],
+            )
+            return gw * pos_v + (1.0 - gw) * neg_v
+
+    else:
+        assert_never(cfg_mode)
 
     denoising_steps = list(_iter_denoising_steps(params, schedule, step_intervals))
     iterator = range(params.num_steps)
@@ -678,40 +785,7 @@ def generate_images(
         if i == 0 and initial_sigma is not None:
             t_val = 1.0 - float(initial_sigma)
         t = torch.full((batch_size,), t_val, dtype=torch.float32, device=device)
-
-        pos_z = torch.cat([z, text_z_padding], dim=1)
-        pos_out = conditional_transformer(
-            llm_features=cond_features,
-            x=pos_z,
-            t=t,
-            position_ids=inputs["position_ids"],
-            attention_mask=inputs["attention_mask"],
-            indicator=inputs["indicator"],
-        )
-        pos_v = pos_out[:, :num_image_tokens]
-
-        if unconditional_transformer is None:
-            neg_z = torch.cat([z, neg_text_z_padding], dim=1)
-            neg_out = conditional_transformer(
-                llm_features=negative_inputs["llm_features"],
-                x=neg_z,
-                t=t,
-                position_ids=negative_inputs["position_ids"],
-                attention_mask=negative_inputs["attention_mask"],
-                indicator=negative_inputs["indicator"],
-            )
-            neg_v = neg_out[:, :num_image_tokens]
-        else:
-            neg_v = unconditional_transformer(
-                llm_features=negative_inputs["llm_features"],
-                x=z,
-                t=t,
-                position_ids=negative_inputs["position_ids"],
-                attention_mask=negative_inputs["attention_mask"],
-                indicator=negative_inputs["indicator"],
-            )
-
-        v = gw_i * pos_v + (1.0 - gw_i) * neg_v
+        v = guided_velocity(z, t, gw_i)
         z = z + v * (s_val - t_val)
 
     return decode_tokens_to_images(autoencoder, z, grid_h=grid_h, grid_w=grid_w)

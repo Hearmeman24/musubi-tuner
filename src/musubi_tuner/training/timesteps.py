@@ -17,12 +17,17 @@ def compute_ideogram4_shift_timestep(
     image_patch_size: int = 16,
     base_mean: float = 0.0,
     std: float = 1.5,
+    alpha: float = 0.5,
 ) -> torch.Tensor:
-    """Map uniform samples to Ideogram 4's resolution-aware logit-normal t."""
+    """Map uniform samples to Ideogram 4's resolution-aware logit-normal t.
+
+    ``alpha`` is the resolution-shift strength of the mean (0.5 for Ideogram 4; Ideogram 4.6's
+    sampler uses 0.25).
+    """
     eps = 1e-7
     u = torch.clamp(uniform_samples.to(torch.float64), eps, 1.0 - eps)
     image_pixels = token_grid_height * image_patch_size * token_grid_width * image_patch_size
-    mean = base_mean + 0.5 * math.log(image_pixels / (512 * 512))
+    mean = base_mean + alpha * math.log(image_pixels / (512 * 512))
     z = torch.special.ndtri(u)
     # musubi convention: t=1 is pure noise, t=0 is clean. Higher resolution -> larger
     # ``mean`` -> ``t`` skewed toward 1 (more noise). The trainer feeds the model

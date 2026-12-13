@@ -22,6 +22,7 @@ from musubi_tuner.dataset.cache_io import save_text_encoder_output_cache_ideogra
 from musubi_tuner import ideogram4_cache_text_encoder_outputs
 from musubi_tuner.ideogram4 import ideogram4_utils
 from musubi_tuner.ideogram4.ideogram4_scheduler import SamplerParameters
+from musubi_tuner.ideogram4.variants import CfgMode
 from musubi_tuner.networks import lora_ideogram4
 
 
@@ -398,6 +399,7 @@ class Ideogram4InputAndCacheTests(unittest.TestCase):
                 width=16,
                 sampler_preset="TEST_INITIAL_SIGMA",
                 device=torch.device("cpu"),
+                cfg_mode=CfgMode.UNCOND_DIT,
                 seed=1,
                 show_progress=False,
                 initial_sigma=1.004,
@@ -453,6 +455,7 @@ class Ideogram4InputAndCacheTests(unittest.TestCase):
                 width=16,
                 sampler_preset="TEST_SINGLE_DIT_CFG",
                 device=torch.device("cpu"),
+                cfg_mode=CfgMode.SINGLE_DIT,
                 seed=1,
                 show_progress=False,
             )
@@ -566,9 +569,10 @@ class Ideogram4InputAndCacheTests(unittest.TestCase):
         fake_trainer = types.ModuleType("musubi_tuner.training.trainer_base")
 
         class DiTOutput:
-            def __init__(self, pred=None, target=None):
+            def __init__(self, pred=None, target=None, extra=None):
                 self.pred = pred
                 self.target = target
+                self.extra = extra or {}
 
         class NetworkTrainer:
             def __init__(self):
@@ -579,6 +583,7 @@ class Ideogram4InputAndCacheTests(unittest.TestCase):
 
         fake_trainer.DiTOutput = DiTOutput
         fake_trainer.NetworkTrainer = NetworkTrainer
+        fake_trainer.DIRECT_TIMESTEP_SAMPLING_METHODS = frozenset({"uniform", "ideogram4_shift"})
 
         try:
             sys.modules["musubi_tuner.dataset.image_video_dataset"] = fake_image_video
@@ -607,7 +612,13 @@ class Ideogram4InputAndCacheTests(unittest.TestCase):
 
         self.assertTrue(hasattr(args, "dit_dtype"))
         self.assertIsNone(args.dit_dtype)
-        self.assertAlmostEqual(args.initial_sigma, 1.004)
+        # resolved from the DiT variant at train time (1.004 for Ideogram 4, none for 4.6)
+        self.assertIsNone(args.initial_sigma)
+        self.assertIsNone(args.sampler_preset)
+        self.assertEqual(args.ideogram4_shift_alpha, 0.5)
+        self.assertEqual(args.ideogram4_guidance_loss_scale, 0.0)
+        self.assertEqual(args.ideogram4_guidance_loss_sigma_min, 0.0)
+        self.assertIsNone(args.ideogram4_guidance_loss_uncond_cache)
         self.assertFalse(args.validate_caption_structure)
 
     def test_generate_parser_allows_missing_unconditional_dit(self):
@@ -704,9 +715,10 @@ class Ideogram4InputAndCacheTests(unittest.TestCase):
         fake_trainer = types.ModuleType("musubi_tuner.training.trainer_base")
 
         class DiTOutput:
-            def __init__(self, pred=None, target=None):
+            def __init__(self, pred=None, target=None, extra=None):
                 self.pred = pred
                 self.target = target
+                self.extra = extra or {}
 
         class NetworkTrainer:
             def __init__(self):
@@ -717,6 +729,7 @@ class Ideogram4InputAndCacheTests(unittest.TestCase):
 
         fake_trainer.DiTOutput = DiTOutput
         fake_trainer.NetworkTrainer = NetworkTrainer
+        fake_trainer.DIRECT_TIMESTEP_SAMPLING_METHODS = frozenset({"uniform", "ideogram4_shift"})
 
         try:
             sys.modules["musubi_tuner.dataset.image_video_dataset"] = fake_image_video
@@ -787,9 +800,10 @@ class Ideogram4InputAndCacheTests(unittest.TestCase):
         fake_trainer = types.ModuleType("musubi_tuner.training.trainer_base")
 
         class DiTOutput:
-            def __init__(self, pred=None, target=None):
+            def __init__(self, pred=None, target=None, extra=None):
                 self.pred = pred
                 self.target = target
+                self.extra = extra or {}
 
         class NetworkTrainer:
             def __init__(self):
@@ -800,6 +814,7 @@ class Ideogram4InputAndCacheTests(unittest.TestCase):
 
         fake_trainer.DiTOutput = DiTOutput
         fake_trainer.NetworkTrainer = NetworkTrainer
+        fake_trainer.DIRECT_TIMESTEP_SAMPLING_METHODS = frozenset({"uniform", "ideogram4_shift"})
 
         try:
             sys.modules["musubi_tuner.dataset.image_video_dataset"] = fake_image_video

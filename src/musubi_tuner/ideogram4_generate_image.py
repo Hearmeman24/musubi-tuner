@@ -6,6 +6,7 @@ import torch
 
 from musubi_tuner.ideogram4 import ideogram4_utils
 from musubi_tuner.ideogram4.sampler_configs import PRESETS
+from musubi_tuner.ideogram4.variants import SPECS, CfgMode, resolve_sampling_settings
 from musubi_tuner.networks import lora_ideogram4
 from musubi_tuner.utils.device_utils import clean_memory_on_device
 from musubi_tuner.utils.lora_utils import attach_lora_weights
@@ -17,12 +18,15 @@ logging.basicConfig(level=logging.INFO)
 
 def setup_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dit", type=str, required=True, help="conditional Ideogram 4 DiT safetensors path")
+    parser.add_argument(
+        "--dit", type=str, required=True, help="conditional Ideogram 4 or 4.6 DiT safetensors path (variant detected from its keys)"
+    )
     parser.add_argument(
         "--unconditional_dit",
         type=str,
         default=None,
-        help="optional unconditional Ideogram 4 DiT safetensors path; omitted uses single-DiT unconditional embeds CFG",
+        help="optional unconditional Ideogram 4 DiT safetensors path; omitted uses single-DiT unconditional embeds CFG."
+        " Not supported for Ideogram 4.6 (it samples without CFG)",
     )
     parser.add_argument(
         "--lora_weight", type=str, nargs="*", default=None, help="LoRA weight safetensors path(s), applied to the conditional DiT"
@@ -43,11 +47,22 @@ def setup_parser() -> argparse.ArgumentParser:
         "--negative_prompt",
         type=str,
         default=None,
-        help="negative/unconditional prompt used only when --unconditional_dit is omitted",
+        help="negative/unconditional prompt used only for Ideogram 4 single-DiT CFG (no --unconditional_dit)",
     )
     parser.add_argument("--image_size", type=int, nargs=2, default=[1024, 1024], help="image size as height width")
-    parser.add_argument("--sampler_preset", type=str, default="V4_DEFAULT_20", choices=sorted(PRESETS.keys()))
-    parser.add_argument("--initial_sigma", type=float, default=1.004, help="override the first denoising sigma")
+    parser.add_argument(
+        "--sampler_preset",
+        type=str,
+        default=None,
+        choices=sorted(PRESETS.keys()),
+        help="sampler preset (default: V4_DEFAULT_20 for Ideogram 4, V4_6_TURBO_12 for 4.6)",
+    )
+    parser.add_argument(
+        "--initial_sigma",
+        type=float,
+        default=None,
+        help="override the first denoising sigma (default: 1.004 for Ideogram 4, none for 4.6)",
+    )
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--save_path", type=str, required=True, help="output image path or directory")
     parser.add_argument("--device", type=str, default=None, help="device, default cuda if available")
@@ -84,8 +99,15 @@ def main():
     parser = setup_parser()
     args = parser.parse_args()
 
-    if args.unconditional_dit and args.negative_prompt is not None:
-        logger.warning("Ideogram 4 v1 uses official asymmetric CFG; --negative_prompt is ignored.")
+    # the variant (from the DiT keys) fixes the preset/initial-sigma defaults and the CFG mode
+    variant = ideogram4_utils.detect_ideogram4_variant(args.dit)
+    sampling = resolve_sampling_settings(SPECS[variant], args, lora_sampling=False)
+    logger.info(
+        f"Ideogram DiT variant {variant.value}: sampler_preset={sampling.sampler_preset}"
+        f" initial_sigma={sampling.initial_sigma} cfg_mode={sampling.cfg_mode.value}"
+    )
+    if sampling.cfg_mode != CfgMode.SINGLE_DIT and args.negative_prompt is not None:
+        logger.warning(f"cfg_mode={sampling.cfg_mode.value}: --negative_prompt is ignored.")
 
     height, width = args.image_size
     device = torch.device(args.device if args.device is not None else "cuda" if torch.cuda.is_available() else "cpu")
@@ -103,7 +125,7 @@ def main():
     )
     text_features = [ideogram4_utils.encode_prompt_to_features(tokenizer, text_encoder, args.prompt, device)]
     unconditional_text_features = None
-    if not args.unconditional_dit:
+    if sampling.cfg_mode == CfgMode.SINGLE_DIT:
         unconditional_text_features = [
             ideogram4_utils.encode_prompt_to_features(tokenizer, text_encoder, args.negative_prompt or "", device)
         ]
@@ -133,7 +155,7 @@ def main():
         device,
     )
     unconditional_transformer = None
-    if args.unconditional_dit:
+    if sampling.cfg_mode == CfgMode.UNCOND_DIT:
         logger.info("Loading unconditional DiT")
         unconditional_transformer = ideogram4_utils.load_ideogram4_transformer(
             args.unconditional_dit,
@@ -144,7 +166,7 @@ def main():
             attn_mode=args.attn_mode,
             split_attn=args.split_attn,
         )
-    else:
+    elif sampling.cfg_mode == CfgMode.SINGLE_DIT:
         logger.info("Using conditional DiT for unconditional embeds CFG")
     logger.info("Loading VAE")
     autoencoder = ideogram4_utils.load_ideogram4_autoencoder(
@@ -162,10 +184,11 @@ def main():
         unconditional_text_features=unconditional_text_features,
         height=height,
         width=width,
-        sampler_preset=args.sampler_preset,
+        sampler_preset=sampling.sampler_preset,
         device=device,
+        cfg_mode=sampling.cfg_mode,
         seed=args.seed,
-        initial_sigma=args.initial_sigma,
+        initial_sigma=sampling.initial_sigma,
     )
     _save_images(images, args.save_path)
 

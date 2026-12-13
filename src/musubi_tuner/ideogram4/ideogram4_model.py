@@ -2,6 +2,13 @@
 
 The transformer consumes Qwen3-VL embeddings and flow-matching noise tokens to
 produce velocity predictions on image latents.
+
+Ideogram 4.6 is the same backbone plus a reference-image input path
+(``ref_latent_proj`` + ``reference_latent_indicator``), built when
+``config.ref_in_channels`` is non-zero. Only text-to-image is supported: the
+projection exists so the checkpoint loads strictly but is never called, and the
+reference indicator's row 0 ("not a reference token") is added at every position,
+as the reference forward does when a sequence holds no reference tokens.
 """
 
 from __future__ import annotations
@@ -51,6 +58,10 @@ class Ideogram4Config:
 
     # Latent dimension after patchification: ae_channels (32) * patch_size**2 (4) = 128.
     in_channels: int = 128
+
+    # Ideogram 4.6 reference tokens: ae_channels (32) * reference patch**2 (16) = 512.
+    # 0 = no reference path (Ideogram 4).
+    ref_in_channels: int = 0
 
     # Hidden size of Qwen3-VL-8B-Instruct multiplied by the number of layers we extract
     # Qwen3-VL hidden size = 4096
@@ -310,6 +321,13 @@ class Ideogram4Transformer(nn.Module):
 
         self.embed_image_indicator = nn.Embedding(2, config.emb_dim)
 
+        # Ideogram 4.6 reference path (text-to-image only: ref_latent_proj is loaded, never called)
+        self.ref_latent_proj: nn.Linear | None = None
+        self.reference_latent_indicator: nn.Embedding | None = None
+        if config.ref_in_channels > 0:
+            self.ref_latent_proj = nn.Linear(config.ref_in_channels, config.emb_dim, bias=True)
+            self.reference_latent_indicator = nn.Embedding(2, config.emb_dim)
+
         self.rotary_emb = Ideogram4MRoPE(
             head_dim=head_dim,
             base=config.rope_theta,
@@ -469,6 +487,10 @@ class Ideogram4Transformer(nn.Module):
 
         image_indicator_embedding = self.embed_image_indicator((indicator == OUTPUT_IMAGE_INDICATOR).to(torch.long))
         h = h + image_indicator_embedding
+
+        if self.reference_latent_indicator is not None:
+            # no reference tokens: every position gets the "not a reference" row (index 0)
+            h = h + self.reference_latent_indicator.weight[0].to(h.dtype)
 
         cos, sin = self.rotary_emb(position_ids)
         cos = cos.to(h.dtype)

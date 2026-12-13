@@ -659,7 +659,9 @@ class NetworkTrainer:
 
                 elif args.timestep_sampling == "ideogram4_shift":
                     h, w = latents.shape[-2:]
-                    t = compute_ideogram4_shift_timestep(rand(batch_size, org_timesteps), h, w)
+                    t = compute_ideogram4_shift_timestep(
+                        rand(batch_size, org_timesteps), h, w, alpha=getattr(args, "ideogram4_shift_alpha", 0.5)
+                    )
 
                 elif args.timestep_sampling.endswith("shift"):
                     if args.timestep_sampling == "shift":

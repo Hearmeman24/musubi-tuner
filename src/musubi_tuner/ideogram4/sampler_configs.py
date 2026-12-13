@@ -1,4 +1,7 @@
-"""Named sampler configurations for Ideogram 4 inference."""
+"""Named sampler configurations for Ideogram 4 / 4.6 inference.
+
+Which presets a model accepts is listed per variant in ``ideogram4.variants.SPECS``.
+"""
 
 from __future__ import annotations
 
@@ -25,5 +28,14 @@ PRESETS: dict[str, SamplerParameters] = {
         guidance_schedule=(3.0,) * 1 + (7.0,) * 11,
         mu=0.5,
         std=1.75,
+    ),
+    # Ideogram 4.6: CFG-free 12-step distillation (ai-toolkit pipeline46 / ComfyUI Ideogram4Scheduler defaults).
+    "V4_6_TURBO_12": SamplerParameters(
+        num_steps=12,
+        guidance_schedule=(1.0,) * 12,
+        mu=1.25,
+        std=2.25,
+        resolution_alpha=0.25,
+        end_at_clean=True,
     ),
 }
