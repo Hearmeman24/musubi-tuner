@@ -1,4 +1,5 @@
 import argparse
+import dataclasses
 import gc
 import logging
 import os
@@ -33,6 +34,10 @@ from musubi_tuner.utils.device_utils import clean_memory_on_device
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
+
+# text length bucket for compiled runs: captions vary by a few hundred tokens, so a 64-token step gives a handful
+# of shapes for at most 63 masked tokens (~1.5% of a 1024px sequence)
+TEXT_PAD_MULTIPLE_COMPILED = 64
 
 
 class Ideogram4NetworkTrainer(NetworkTrainer):
@@ -306,6 +311,20 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         # reimplementing the whole batch flow.
         return ideogram4_utils.normalize_token_grid(latents)
 
+    def _guidance_uncond_features(self, device: torch.device) -> torch.Tensor:
+        """The blank-prompt features on the training device, moved there once."""
+        features = self._guidance_loss.uncond_features
+        if features.device != device:
+            self._guidance_loss = dataclasses.replace(self._guidance_loss, uncond_features=features.to(device))
+        return self._guidance_loss.uncond_features
+
+    @staticmethod
+    def _text_pad_multiple(args: argparse.Namespace) -> int:
+        """Round the batch's text length up to this many tokens. Only under --compile: it bounds the number of
+        distinct sequence lengths the compiled blocks see (padding is masked, so image outputs are unchanged);
+        eager runs keep the exact batch maximum."""
+        return TEXT_PAD_MULTIPLE_COMPILED if getattr(args, "compile", False) else 1
+
     def _dit_forward(
         self,
         args: argparse.Namespace,
@@ -315,31 +334,30 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         noisy_model_input: torch.Tensor,
         model_t: torch.Tensor,
         network_dtype: torch.dtype,
+        *,
+        text_pad_multiple: int = 1,
     ) -> torch.Tensor:
         """One DiT forward on an image token grid; returns the (B, C, H, W) velocity (clean - noise).
 
         Shared by the training forward and the no-grad blank-prompt forward of the guidance loss.
+        Inputs go to the DiT in its compute dtype (bf16): the DiT casts them to that dtype first thing, so
+        handing it fp32 copies only cost memory traffic.
         """
         bsize, _, grid_h, grid_w = noisy_model_input.shape
         image_height = grid_h * ideogram4_utils.IDEOGRAM4_IMAGE_PATCH
         image_width = grid_w * ideogram4_utils.IDEOGRAM4_IMAGE_PATCH
+        input_dtype = ideogram4_utils.dit_compute_dtype(model, default=network_dtype)
         inputs = ideogram4_utils.build_sequence_inputs_from_features(
-            text_features, image_height, image_width, device=accelerator.device
+            text_features,
+            image_height,
+            image_width,
+            device=accelerator.device,
+            dtype=input_dtype,
+            text_pad_multiple=text_pad_multiple,
         )
 
-        image_tokens = ideogram4_utils.flatten_token_grid(noisy_model_input).to(device=accelerator.device, dtype=network_dtype)
-        text_padding = torch.zeros(
-            bsize,
-            int(inputs["max_text_tokens"]),
-            model.config.in_channels,
-            dtype=network_dtype,
-            device=accelerator.device,
-        )
-        x = torch.cat([image_tokens, text_padding], dim=1)
-        llm_features = inputs["llm_features"].to(dtype=network_dtype)
-        if args.gradient_checkpointing and torch.is_grad_enabled():
-            x.requires_grad_(True)
-            llm_features.requires_grad_(True)
+        image_tokens = ideogram4_utils.flatten_token_grid(noisy_model_input).to(device=accelerator.device, dtype=input_dtype)
+        x = torch.nn.functional.pad(image_tokens, (0, 0, 0, int(inputs["max_text_tokens"])))  # zero text positions
 
         # Run the DiT under accelerator.autocast() like every other architecture, so --mixed_precision
         # selects the compute regime: bf16 -> autocast mixed precision (LoRA computed in bf16), and the
@@ -347,14 +365,16 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         # behaviour, unchanged). This is only safe because Ideogram4MRoPE forces its frequency matmul to
         # fp32 internally; without that guard autocast would collapse the image RoPE positions to a single
         # value (offset 2**16, below bf16 resolution) and produce a flat checkerboard.
+        # (Gradient checkpointing is non-reentrant, so the inputs need no requires_grad.)
         with accelerator.autocast():
             model_pred = model(
-                llm_features=llm_features,
+                llm_features=inputs["llm_features"],
                 x=x,
                 t=model_t,
                 position_ids=inputs["position_ids"],
                 attention_mask=inputs["attention_mask"],
                 indicator=inputs["indicator"],
+                text_lengths=inputs["text_lengths"],
             )
         model_pred = model_pred[:, : int(inputs["num_image_tokens"])]
         return ideogram4_utils.unflatten_token_grid(model_pred, grid_h, grid_w)
@@ -374,7 +394,7 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
     ) -> DiTOutput:
         del kwargs
         model = transformer
-        text_features = [x.to(dtype=network_dtype) for x in batch["i4_llm_features"]]
+        text_features = batch["i4_llm_features"]
 
         # Training samples use t=0 as clean and t=1 as noise. The Ideogram 4
         # transformer uses the inverse convention: t=0 is noise and t=1 is clean.
@@ -388,27 +408,39 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         target = latents - noise
         guidance_log: dict[str, float] = {}
         if self._guidance_loss is not None:
-            # noise level of each sample (1 = pure noise); the gate keeps the guidance target where it matters
+            # noise level of each sample (1 = pure noise); the gate keeps the guidance target where it matters.
+            # One host read of the gate (the GPU queue is nearly empty here); everything after indexes with it.
             gate = self._guidance_loss.gate(1.0 - model_t)
-            guidance_log["guidance/applied_fraction"] = gate.float().mean().item()
-            if bool(gate.any()):
+            gated = [i for i, on in enumerate(gate.tolist()) if on]
+            guidance_log["guidance/applied_fraction"] = len(gated) / len(gate)
+            if gated:
                 # the blank-prompt forward runs before the grad forward so the block-swap offloader keeps
                 # its forward->backward alternation; the LoRA stays active, as at inference
-                uncond_features = self._guidance_loss.uncond_features.to(device=accelerator.device, dtype=network_dtype)
+                index = torch.tensor(gated, device=accelerator.device)
+                uncond_features = self._guidance_uncond_features(accelerator.device)
                 with torch.no_grad():
                     uncond_pred = self._dit_forward(
                         args,
                         accelerator,
                         model,
-                        [uncond_features] * int(gate.sum()),
-                        noisy_model_input[gate.to(noisy_model_input.device)],
-                        model_t[gate],
+                        [uncond_features] * len(gated),
+                        noisy_model_input.index_select(0, index.to(noisy_model_input.device)),
+                        model_t.index_select(0, index),
                         network_dtype,
                     )
                 target, gap_log = self._guidance_loss.apply(target, uncond_pred.to(target.device), gate.to(target.device))
                 guidance_log.update(gap_log)
 
-        model_pred = self._dit_forward(args, accelerator, model, text_features, noisy_model_input, model_t, network_dtype)
+        model_pred = self._dit_forward(
+            args,
+            accelerator,
+            model,
+            text_features,
+            noisy_model_input,
+            model_t,
+            network_dtype,
+            text_pad_multiple=self._text_pad_multiple(args),
+        )
         return DiTOutput(pred=model_pred, target=target, extra={"guidance_log": guidance_log})
 
     def compute_loss(

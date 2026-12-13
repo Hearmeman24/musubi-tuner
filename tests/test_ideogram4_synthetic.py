@@ -469,9 +469,10 @@ class Ideogram4InputAndCacheTests(unittest.TestCase):
         self.assertEqual(images, ["image"])
         self.assertEqual(len(transformer.calls), 2)
         self.assertEqual(transformer.calls[0]["x_shape"], (1, 3, 2))
-        self.assertEqual(transformer.calls[0]["llm_shape"], (1, 3, 4))
+        # text-only features: 2 prompt tokens, then 1 blank-negative token
+        self.assertEqual(transformer.calls[0]["llm_shape"], (1, 2, 4))
         self.assertEqual(transformer.calls[1]["x_shape"], (1, 2, 2))
-        self.assertEqual(transformer.calls[1]["llm_shape"], (1, 2, 4))
+        self.assertEqual(transformer.calls[1]["llm_shape"], (1, 1, 4))
 
     def test_text_cache_metadata_and_flow_target(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -823,13 +824,15 @@ class Ideogram4InputAndCacheTests(unittest.TestCase):
             imported_module = importlib.import_module("musubi_tuner.ideogram4_train_network")
             original_build_inputs = imported_module.ideogram4_utils.build_sequence_inputs_from_features
 
-            def fake_build_inputs(text_features, image_height, image_width, device):
+            def fake_build_inputs(text_features, image_height, image_width, device, **kwargs):
+                del kwargs
                 self.assertEqual(len(text_features), 1)
                 self.assertEqual((image_height, image_width), (32, 32))
                 return {
                     "max_text_tokens": 1,
                     "num_image_tokens": 4,
-                    "llm_features": torch.zeros(1, 5, 8, device=device),
+                    "text_lengths": [1],
+                    "llm_features": torch.zeros(1, 1, 8, device=device),
                     "position_ids": torch.zeros(1, 5, 3, dtype=torch.long, device=device),
                     "attention_mask": torch.zeros(1, 1, dtype=torch.long, device=device),
                     "indicator": torch.zeros(1, 5, dtype=torch.long, device=device),
@@ -843,8 +846,8 @@ class Ideogram4InputAndCacheTests(unittest.TestCase):
                     self.seen_t = None
                     self.seen_x_shape = None
 
-                def __call__(self, *, llm_features, x, t, position_ids, attention_mask, indicator):
-                    del llm_features, position_ids, attention_mask, indicator
+                def __call__(self, *, llm_features, x, t, position_ids, attention_mask, indicator, text_lengths=None):
+                    del llm_features, position_ids, attention_mask, indicator, text_lengths
                     self.seen_t = t.detach().clone()
                     self.seen_x_shape = tuple(x.shape)
                     return torch.zeros_like(x)

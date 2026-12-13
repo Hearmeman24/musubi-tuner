@@ -16,6 +16,7 @@ from __future__ import annotations
 import math
 from contextlib import nullcontext
 from dataclasses import dataclass
+from typing import Optional, Sequence
 
 import torch
 import torch.nn as nn
@@ -430,6 +431,7 @@ class Ideogram4Transformer(nn.Module):
         position_ids: torch.Tensor,
         attention_mask: torch.Tensor,
         indicator: torch.Tensor,
+        text_lengths: Optional[Sequence[int]] = None,
     ) -> torch.Tensor:
         """Velocity prediction.
 
@@ -437,13 +439,19 @@ class Ideogram4Transformer(nn.Module):
         padding last), matching the Qwen-Image / Z-Image convention so the shared attention() can be used.
 
         Args:
-          llm_features: (B, L, llm_features_dim) Qwen3-VL conditioning features.
+          llm_features: (B, T, llm_features_dim) Qwen3-VL conditioning features for the LAST T positions of the
+            sequence (the text region; T = L covers the whole sequence). Positions whose indicator is not
+            LLM_TOKEN_INDICATOR are ignored, and the positions before the text region get no text term, exactly
+            as if their features were zero: so only the text tokens go through the 53248-wide norm and projection.
           x: (B, L, in_channels) noise tokens.
           t: (B,) or (B, L) flow-matching time in [0, 1].
           position_ids: (B, L, 3) (t, h, w) positions for MRoPE.
           attention_mask: (B, max_text_tokens) text-token validity mask (1 = valid, 0 = padding).
             Image tokens are always valid and occupy the first ``L - max_text_tokens`` positions.
           indicator: (B, L) per-token role: LLM_TOKEN_INDICATOR or OUTPUT_IMAGE_INDICATOR.
+          text_lengths: optional per-sample valid text lengths as Python ints (must match attention_mask).
+            When omitted they are read from attention_mask once here, so the attention calls inside the
+            blocks never sync with the GPU (and compiled blocks see no data-dependent branch).
 
         Returns:
           (B, L, in_channels) velocity prediction in float32. Only the positions
@@ -451,10 +459,16 @@ class Ideogram4Transformer(nn.Module):
         """
         batch_size, seq_len, in_channels = x.shape
         assert in_channels == self.config.in_channels
+        text_start = seq_len - llm_features.shape[1]
+        assert text_start >= 0, f"llm_features cover {llm_features.shape[1]} positions, the sequence has {seq_len}"
 
         # Image tokens lead the sequence; the remaining positions are the (right-padded) text tokens.
         img_len = seq_len - attention_mask.shape[1] if attention_mask is not None else seq_len
-        attn_params = AttentionParams.create_attention_params_from_mask(self.attn_mode, self.split_attn, img_len, attention_mask)
+        if attention_mask is not None and text_lengths is None:
+            text_lengths = attention_mask.sum(dim=1).tolist()  # one host sync per forward, outside the blocks
+        attn_params = AttentionParams.create_attention_params_from_mask(
+            self.attn_mode, self.split_attn, img_len, attention_mask, host_text_seqlens=text_lengths
+        )
 
         param_dtype = _linear_compute_dtype(self.input_proj)
         x = x.to(param_dtype)
@@ -465,12 +479,10 @@ class Ideogram4Transformer(nn.Module):
         llm_features = llm_features.to(param_dtype)
 
         indicator = indicator.to(torch.long)
-        llm_token_mask = (indicator == LLM_TOKEN_INDICATOR).to(x.dtype).unsqueeze(-1)
+        llm_token_mask = (indicator[:, text_start:] == LLM_TOKEN_INDICATOR).to(x.dtype).unsqueeze(-1)
         output_image_mask = (indicator == OUTPUT_IMAGE_INDICATOR).to(x.dtype).unsqueeze(-1)
 
-        llm_features = llm_features * llm_token_mask
         x = x * output_image_mask
-
         x = self.input_proj(x) * output_image_mask
 
         # Keep shape (B, 1, ...) when t is per-sample so downstream adaln_modulation
@@ -480,10 +492,11 @@ class Ideogram4Transformer(nn.Module):
             t_cond = t_cond.unsqueeze(1)
         adaln_input = F.silu(self.adaln_proj(t_cond))
 
+        # The text term is zero before the text region (masked), so add it to the text region only.
+        llm_features = llm_features * llm_token_mask
         llm_features = self.llm_cond_norm(llm_features)
         llm_features = self.llm_cond_proj(llm_features) * llm_token_mask
-
-        h = x + llm_features
+        h = torch.cat([x[:, :text_start], x[:, text_start:] + llm_features], dim=1)
 
         image_indicator_embedding = self.embed_image_indicator((indicator == OUTPUT_IMAGE_INDICATOR).to(torch.long))
         h = h + image_indicator_embedding

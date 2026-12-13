@@ -47,6 +47,9 @@ class AttentionParams:
     # inspects `seqlens` on the device as before.
     seqlens_on_host: bool = False
     uniform_seqlen: Optional[int] = None  # shared valid length (img_len + text) when seqlens_on_host and all equal
+    # per-sample valid lengths (img_len + text) as plain ints when seqlens_on_host; split attention slices
+    # with these instead of the device `seqlens`, so it needs no sync (and compiles without graph breaks)
+    host_seqlens: Optional[tuple[int, ...]] = None
 
     def __post_init__(self):
         if self.attn_mode == "sdpa":
@@ -79,7 +82,9 @@ class AttentionParams:
             if host_text_seqlens is not None:
                 host_lens = [int(n) + img_len for n in host_text_seqlens]
                 uniform = all(n == host_lens[0] for n in host_lens)
-                host_kwargs = dict(seqlens_on_host=True, uniform_seqlen=host_lens[0] if uniform else None)
+                host_kwargs = dict(
+                    seqlens_on_host=True, uniform_seqlen=host_lens[0] if uniform else None, host_seqlens=tuple(host_lens)
+                )
 
             if split_attn:
                 # cu_seqlens is not needed for split attention
@@ -190,11 +195,14 @@ def attention(
     # fused (flash / mem-efficient) kernels gain native GQA support. (q/k/v here are [B, L, H, D].)
     enable_gqa = q.shape[-2] != k.shape[-2]
 
-    # If split attn is False, attention mask is provided and all sequence lengths are same, we can trim the sequence
+    # If an attention mask is provided and all sequence lengths are the same, we can trim the sequence
     seqlen_trimmed = False
-    # Trim if all seqlens are the same, for attention modes other than flash or sageattn (which can handle masks efficiently)
+    # Trim if all seqlens are the same, for attention modes other than flash or sageattn (which can handle masks efficiently).
+    # Without split attention any equal-length batch is trimmed; with it, only when the caller decided equality on the
+    # host (one batched call over the trimmed sequence then replaces the per-sample loop; same result).
+    host_uniform = attn_params.seqlens_on_host and attn_params.uniform_seqlen is not None
     if (
-        not attn_params.split_attn
+        (not attn_params.split_attn or host_uniform)
         and attn_params.attention_mask is not None
         and attn_params.seqlens is not None
         and (attn_params.attn_mode != "flash" and attn_params.attn_mode != "sageattn")
@@ -234,9 +242,11 @@ def attention(
             attn_params = AttentionParams.create_attention_params(attn_params.attn_mode, True)  # do not in-place modify
             attn_params.seqlens = torch.tensor([q.shape[1]] * q.shape[0], device=q.device)
             attn_params.max_seqlen = q.shape[1]
-        q = [transpose_fn(q[i : i + 1, : attn_params.seqlens[i]]) for i in range(len(q))]
-        k = [transpose_fn(k[i : i + 1, : attn_params.seqlens[i]]) for i in range(len(k))]
-        v = [transpose_fn(v[i : i + 1, : attn_params.seqlens[i]]) for i in range(len(v))]
+        # host lengths when the caller gave them: slicing by a device tensor syncs once per sample
+        lens = attn_params.host_seqlens if attn_params.host_seqlens is not None else attn_params.seqlens
+        q = [transpose_fn(q[i : i + 1, : lens[i]]) for i in range(len(q))]
+        k = [transpose_fn(k[i : i + 1, : lens[i]]) for i in range(len(k))]
+        v = [transpose_fn(v[i : i + 1, : lens[i]]) for i in range(len(v))]
     else:
         q = transpose_fn(q)
         k = transpose_fn(k)

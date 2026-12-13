@@ -187,8 +187,10 @@ def test_v46_output_depends_on_indicator_row0_only():
 def _text_first(inputs, x, n_img):
     """Reorder one unpadded sample from the fork's [image][text] to ai-toolkit's [text][image]."""
     perm = lambda a: torch.cat([a[:, n_img:], a[:, :n_img]], dim=1)  # noqa: E731
+    text = inputs["llm_features"]  # text-only; the text-first run passes features for every position
+    full = torch.cat([text.new_zeros(text.shape[0], n_img, text.shape[2]), text], dim=1)
     return {
-        "llm_features": perm(inputs["llm_features"]),
+        "llm_features": perm(full),
         "position_ids": perm(inputs["position_ids"]),
         "attention_mask": torch.ones(1, x.shape[1], dtype=torch.long),  # every token valid, no padding
         "indicator": perm(inputs["indicator"]),
@@ -371,7 +373,7 @@ class _StubDiT(torch.nn.Module):
         self.w = torch.nn.Parameter(torch.tensor(2.0))
         self.calls = []
 
-    def forward(self, *, llm_features, x, t, position_ids, attention_mask, indicator):
+    def forward(self, *, llm_features, x, t, position_ids, attention_mask, indicator, text_lengths=None):
         self.calls.append({"batch": x.shape[0], "grad": torch.is_grad_enabled(), "llm_mean": float(llm_features.mean())})
         return x * self.w + llm_features.mean(dim=(1, 2), keepdim=True)
 
@@ -394,10 +396,10 @@ def test_call_dit_guidance_uncond_pass_is_no_grad_and_gated():
 
     # one no-grad blank-prompt pass over the 2 gated samples, then the grad pass over all 3
     assert [(c["batch"], c["grad"]) for c in model.calls] == [(2, False), (3, True)]
-    # blank-prompt sequence = 4 image tokens (zero features) + 2 text tokens of -1 -> feature mean -1/3
-    assert model.calls[0]["llm_mean"] == pytest.approx(-1.0 / 3.0)
+    # the blank-prompt features (2 text tokens of -1) reach the DiT text-only -> feature mean -1
+    assert model.calls[0]["llm_mean"] == pytest.approx(-1.0)
     v_true = latents - noise
-    u_grid = noisy[1:] * 2.0 - 1.0 / 3.0
+    u_grid = noisy[1:] * 2.0 - 1.0
     assert torch.allclose(out.target[0], v_true[0])
     assert torch.allclose(out.target[1:], u_grid + 3.0 * (v_true[1:] - u_grid), atol=1e-5)
     assert out.pred.requires_grad

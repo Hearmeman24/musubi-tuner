@@ -25,7 +25,7 @@ from musubi_tuner.ideogram4.constants import (
     QWEN3_VL_ACTIVATION_LAYERS,
 )
 from musubi_tuner.ideogram4.ideogram4_autoencoder import AutoEncoder, AutoEncoderParams, convert_diffusers_state_dict
-from musubi_tuner.ideogram4.ideogram4_model import Ideogram4Config, Ideogram4Transformer
+from musubi_tuner.ideogram4.ideogram4_model import Ideogram4Config, Ideogram4Transformer, _linear_compute_dtype
 from musubi_tuner.ideogram4.ideogram4_scheduler import get_schedule_for_resolution, make_step_intervals
 from musubi_tuner.ideogram4.ideogram4_quantized_loading import (
     COMFY_FP8_MARKER_SUFFIX,
@@ -492,53 +492,75 @@ def encode_prompt_to_features(tokenizer, text_encoder, prompt: str, device: torc
     return stacked[0].to(torch.float32)
 
 
+def dit_compute_dtype(model, default: torch.dtype) -> torch.dtype:
+    """The dtype the DiT computes in (it casts its inputs to this first); ``default`` for models without
+    an input projection (test stubs)."""
+    model = getattr(model, "module", model)  # DDP / accelerate wrappers
+    input_proj = getattr(model, "input_proj", None)
+    if input_proj is None:
+        return default
+    return _linear_compute_dtype(input_proj)
+
+
 def build_sequence_inputs_from_features(
     text_features: list[torch.Tensor],
     height: int,
     width: int,
     *,
     device: torch.device,
-) -> dict[str, torch.Tensor | int]:
+    dtype: Optional[torch.dtype] = None,
+    text_pad_multiple: int = 1,
+) -> dict[str, torch.Tensor | int | list[int]]:
+    """DiT inputs for one image size and a batch of (tokens, dim) text features.
+
+    Everything is built on ``device`` (no host round trip of the features, no blocking host-to-device
+    copies). ``llm_features`` is text-only, (B, max_text_tokens, dim) in ``dtype`` (default: the features'
+    dtype); the model adds it to the text region at the end of the sequence. ``text_pad_multiple`` rounds
+    max_text_tokens up to a multiple (extra positions are padding, masked out of attention), which keeps the
+    number of distinct sequence lengths small for torch.compile; image outputs do not change.
+    """
     if height % IDEOGRAM4_IMAGE_PATCH != 0 or width % IDEOGRAM4_IMAGE_PATCH != 0:
         raise ValueError(f"height/width must be divisible by {IDEOGRAM4_IMAGE_PATCH}")
+    if text_pad_multiple < 1:
+        raise ValueError(f"text_pad_multiple must be >= 1, got {text_pad_multiple}")
     grid_h = height // IDEOGRAM4_IMAGE_PATCH
     grid_w = width // IDEOGRAM4_IMAGE_PATCH
     num_image_tokens = grid_h * grid_w
-    max_text_tokens = max(int(x.shape[0]) for x in text_features)
+    text_lengths = [int(x.shape[0]) for x in text_features]
+    max_text_tokens = -(-max(text_lengths) // text_pad_multiple) * text_pad_multiple
     total_seq_len = max_text_tokens + num_image_tokens
     batch_size = len(text_features)
     feature_dim = int(text_features[0].shape[-1])
 
-    h_idx = torch.arange(grid_h).view(-1, 1).expand(grid_h, grid_w).reshape(-1)
-    w_idx = torch.arange(grid_w).view(1, -1).expand(grid_h, grid_w).reshape(-1)
-    t_idx = torch.zeros_like(h_idx)
-    image_pos = torch.stack([t_idx, h_idx, w_idx], dim=1) + IMAGE_POSITION_OFFSET
-
     # Sequence layout is [image][text][right-padding]: image tokens lead (Qwen-Image / Z-Image
     # convention) so the shared attention() can build its mask from the text-only attention_mask.
-    llm_features = torch.zeros(batch_size, total_seq_len, feature_dim, dtype=text_features[0].dtype)
-    position_ids = torch.zeros(batch_size, total_seq_len, 3, dtype=torch.long)
-    attention_mask = torch.zeros(batch_size, max_text_tokens, dtype=torch.long)
-    indicator = torch.zeros(batch_size, total_seq_len, dtype=torch.long)
+    llm_features = torch.zeros(batch_size, max_text_tokens, feature_dim, dtype=dtype or text_features[0].dtype, device=device)
+    position_ids = torch.zeros(batch_size, total_seq_len, 3, dtype=torch.long, device=device)
+    attention_mask = torch.zeros(batch_size, max_text_tokens, dtype=torch.long, device=device)
+    indicator = torch.zeros(batch_size, total_seq_len, dtype=torch.long, device=device)
 
-    position_ids[:, :num_image_tokens] = image_pos
+    # image (t, h, w) = (0, row, column), all offset so they never collide with text positions
+    h_idx = torch.arange(grid_h, device=device).repeat_interleave(grid_w)
+    w_idx = torch.arange(grid_w, device=device).repeat(grid_h)
+    position_ids[:, :num_image_tokens] = IMAGE_POSITION_OFFSET
+    position_ids[:, :num_image_tokens, 1] += h_idx
+    position_ids[:, :num_image_tokens, 2] += w_idx
     indicator[:, :num_image_tokens] = OUTPUT_IMAGE_INDICATOR
 
-    for b, features in enumerate(text_features):
-        num_text = int(features.shape[0])
-        text_start = num_image_tokens
-        text_pos = torch.arange(num_text)
-        text_pos_3d = torch.stack([text_pos, text_pos, text_pos], dim=1)
-        llm_features[b, text_start : text_start + num_text] = features.cpu()
-        position_ids[b, text_start : text_start + num_text] = text_pos_3d
-        indicator[b, text_start : text_start + num_text] = LLM_TOKEN_INDICATOR
+    text_pos = torch.arange(max_text_tokens, device=device).unsqueeze(-1)  # (T, 1), the same on all 3 axes
+    for b, (features, num_text) in enumerate(zip(text_features, text_lengths)):
+        text_end = num_image_tokens + num_text
+        llm_features[b, :num_text] = features
+        position_ids[b, num_image_tokens:text_end] = text_pos[:num_text]
+        indicator[b, num_image_tokens:text_end] = LLM_TOKEN_INDICATOR
         attention_mask[b, :num_text] = 1
 
     return {
-        "llm_features": llm_features.to(device),
-        "position_ids": position_ids.to(device),
-        "attention_mask": attention_mask.to(device),
-        "indicator": indicator.to(device),
+        "llm_features": llm_features,
+        "position_ids": position_ids,
+        "attention_mask": attention_mask,
+        "indicator": indicator,
+        "text_lengths": text_lengths,
         "num_image_tokens": num_image_tokens,
         "grid_h": grid_h,
         "grid_w": grid_w,
@@ -558,9 +580,9 @@ def build_negative_image_inputs(
     position_ids = sequence_inputs["position_ids"][:, :num_image_tokens]
     indicator = sequence_inputs["indicator"][:, :num_image_tokens]
     batch_size = int(position_ids.shape[0])
-    # No text tokens: an empty text mask makes every (image) token valid.
+    # No text tokens: an empty text mask makes every (image) token valid, and there are no text features.
     attention_mask = torch.zeros(batch_size, 0, dtype=torch.long, device=device)
-    llm_features = torch.zeros(batch_size, num_image_tokens, feature_dim, dtype=dtype, device=device)
+    llm_features = torch.zeros(batch_size, 0, feature_dim, dtype=dtype, device=device)
     return {
         "llm_features": llm_features,
         "position_ids": position_ids,
