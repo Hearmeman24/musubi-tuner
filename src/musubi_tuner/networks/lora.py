@@ -422,6 +422,7 @@ def create_network(
     neuron_dropout: Optional[float] = None,
     module_class: Type[object] = None,
     module_kwargs: Optional[Dict[str, Any]] = None,
+    network_class: Optional[Type["LoRANetwork"]] = None,
     **kwargs,
 ):
     """architecture independent network creation"""
@@ -467,7 +468,7 @@ def create_network(
         module_class = LoRAModule
 
     # too many arguments ( ^ω^)･･･
-    network = LoRANetwork(
+    network = (network_class or LoRANetwork)(
         target_replace_modules,
         prefix,
         text_encoders,
@@ -990,6 +991,7 @@ def create_network_from_weights(
     for_inference: bool = False,
     module_class: Optional[Type[object]] = None,
     module_kwargs: Optional[Dict[str, Any]] = None,
+    network_class: Optional[Type["LoRANetwork"]] = None,
     **kwargs,
 ) -> LoRANetwork:
     # get dim/alpha mapping
@@ -1010,7 +1012,7 @@ def create_network_from_weights(
     if module_class is None:
         module_class = LoRAInfModule if for_inference else LoRAModule
 
-    network = LoRANetwork(
+    network = (network_class or LoRANetwork)(
         target_replace_modules,
         "lora_unet",
         text_encoders,
