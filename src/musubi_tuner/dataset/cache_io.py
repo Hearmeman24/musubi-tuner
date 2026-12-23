@@ -17,6 +17,7 @@ from musubi_tuner.dataset.architectures import (
     ARCHITECTURE_KANDINSKY5_FULL,
     ARCHITECTURE_KREA2_FULL,
     ARCHITECTURE_MINIMAX_H3_FULL,
+    ARCHITECTURE_MOSS_IMAGE_FULL,
     ARCHITECTURE_QWEN_IMAGE_FULL,
     ARCHITECTURE_WAN_FULL,
     ARCHITECTURE_Z_IMAGE_FULL,
@@ -354,6 +355,18 @@ def save_latent_cache_ideogram4(item_info: ItemInfo, latent: torch.Tensor):
     save_latent_cache_common(item_info, sd, ARCHITECTURE_IDEOGRAM4_FULL)
 
 
+def save_latent_cache_moss_image(item_info: ItemInfo, latent: torch.Tensor):
+    """MOSS-Image architecture. Normalized FLUX.2 latents, (128, H/16, W/16)."""
+    assert latent.dim() == 3, "latent should be 3D tensor (channel, height, width)"
+
+    _, H, W = latent.shape
+    F = 1
+    dtype_str = dtype_to_str(latent.dtype)
+    sd = {f"latents_{F}x{H}x{W}_{dtype_str}": latent.detach().cpu().contiguous()}
+
+    save_latent_cache_common(item_info, sd, ARCHITECTURE_MOSS_IMAGE_FULL)
+
+
 def _merge_cache_metadata(required: dict[str, str], additional: Optional[dict[str, str]]) -> dict[str, str]:
     metadata = dict(additional or {})
     if not all(isinstance(key, str) and isinstance(value, str) for key, value in metadata.items()):
@@ -524,6 +537,15 @@ def save_text_encoder_output_cache_ideogram4(item_info: ItemInfo, features: torc
     sd[f"varlen_i4_llm_features_{dtype_str}"] = features.detach().cpu()
 
     save_text_encoder_output_cache_common(item_info, sd, ARCHITECTURE_IDEOGRAM4_FULL)
+
+
+def save_text_encoder_output_cache_moss_image(item_info: ItemInfo, features: torch.Tensor):
+    """MOSS-Image architecture. Unpadded Qwen3.5 hidden states, (tokens, 4096)."""
+    assert features.dim() == 2, "features should be 2D tensor (tokens, dim)"
+
+    sd = {f"varlen_moss_text_features_{dtype_to_str(features.dtype)}": features.detach().cpu().contiguous()}
+
+    save_text_encoder_output_cache_common(item_info, sd, ARCHITECTURE_MOSS_IMAGE_FULL)
 
 
 def save_text_encoder_output_cache_hidream_o1(
