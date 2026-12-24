@@ -17,6 +17,7 @@ from musubi_tuner.dataset.architectures import (
     ARCHITECTURE_KANDINSKY5_FULL,
     ARCHITECTURE_KREA2_FULL,
     ARCHITECTURE_MINIMAX_H3_FULL,
+    ARCHITECTURE_MINIMAX_H3_IMAGE_FULL,
     ARCHITECTURE_MOSS_IMAGE_FULL,
     ARCHITECTURE_QWEN_IMAGE_FULL,
     ARCHITECTURE_WAN_FULL,
@@ -367,6 +368,18 @@ def save_latent_cache_moss_image(item_info: ItemInfo, latent: torch.Tensor):
     save_latent_cache_common(item_info, sd, ARCHITECTURE_MOSS_IMAGE_FULL)
 
 
+def save_latent_cache_minimax_h3_image(item_info: ItemInfo, latent: torch.Tensor):
+    """MiniMax-H3-Image architecture. Normalized H3 VAE latents, (24, H/16, W/16)."""
+    assert latent.dim() == 3, "latent should be 3D tensor (channel, height, width)"
+
+    _, H, W = latent.shape
+    F = 1
+    dtype_str = dtype_to_str(latent.dtype)
+    sd = {f"latents_{F}x{H}x{W}_{dtype_str}": latent.detach().cpu().contiguous()}
+
+    save_latent_cache_common(item_info, sd, ARCHITECTURE_MINIMAX_H3_IMAGE_FULL)
+
+
 def _merge_cache_metadata(required: dict[str, str], additional: Optional[dict[str, str]]) -> dict[str, str]:
     metadata = dict(additional or {})
     if not all(isinstance(key, str) and isinstance(value, str) for key, value in metadata.items()):
@@ -546,6 +559,15 @@ def save_text_encoder_output_cache_moss_image(item_info: ItemInfo, features: tor
     sd = {f"varlen_moss_text_features_{dtype_to_str(features.dtype)}": features.detach().cpu().contiguous()}
 
     save_text_encoder_output_cache_common(item_info, sd, ARCHITECTURE_MOSS_IMAGE_FULL)
+
+
+def save_text_encoder_output_cache_minimax_h3_image(item_info: ItemInfo, features: torch.Tensor):
+    """MiniMax-H3-Image architecture. Unpadded layer-50 Qwen3-VL hidden states, (tokens, 5120)."""
+    assert features.dim() == 2, "features should be 2D tensor (tokens, dim)"
+
+    sd = {f"varlen_h3_image_text_features_{dtype_to_str(features.dtype)}": features.detach().cpu().contiguous()}
+
+    save_text_encoder_output_cache_common(item_info, sd, ARCHITECTURE_MINIMAX_H3_IMAGE_FULL)
 
 
 def save_text_encoder_output_cache_hidream_o1(

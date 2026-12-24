@@ -24,6 +24,7 @@ from musubi_tuner.dataset.image_video_dataset import (
     ARCHITECTURE_KANDINSKY5,
     ARCHITECTURE_KREA2,
     ARCHITECTURE_MINIMAX_H3,
+    ARCHITECTURE_MINIMAX_H3_IMAGE,
     ARCHITECTURE_MOSS_IMAGE,
     ARCHITECTURE_Z_IMAGE,
 )
@@ -98,6 +99,7 @@ ARCH_IDEOGRAM4 = "Ideogram-4"
 ARCH_KREA2 = "Krea-2"
 ARCH_MINIMAX_H3 = "MiniMax-H3"
 ARCH_MOSS_IMAGE = "MOSS-Image"
+ARCH_MINIMAX_H3_IMAGE = "MiniMax-H3-Image"
 
 ADAPTER_LORA = "lora"
 
@@ -117,6 +119,7 @@ IMPL_IDEOGRAM4 = "https://huggingface.co/Comfy-Org/Ideogram-4"
 IMPL_KREA2 = "https://github.com/krea-ai/krea-2"
 IMPL_MINIMAX_H3 = "https://huggingface.co/MiniMaxAI/MiniMax-H3"
 IMPL_MOSS_IMAGE = "https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base"
+IMPL_MINIMAX_H3_IMAGE = "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image"
 
 PRED_TYPE_EPSILON = "epsilon"
 # PRED_TYPE_V = "v"
@@ -243,6 +246,9 @@ def build_metadata(
     elif architecture == ARCHITECTURE_MOSS_IMAGE:
         arch = ARCH_MOSS_IMAGE
         impl = IMPL_MOSS_IMAGE
+    elif architecture == ARCHITECTURE_MINIMAX_H3_IMAGE:
+        arch = ARCH_MINIMAX_H3_IMAGE
+        impl = IMPL_MINIMAX_H3_IMAGE
     else:
         raise ValueError(f"Unknown architecture: {architecture}")
 
@@ -314,7 +320,7 @@ def build_metadata(
             reso = (1024, 1024)
         elif architecture == ARCHITECTURE_KREA2:
             reso = (1024, 1024)
-        elif architecture == ARCHITECTURE_MOSS_IMAGE:
+        elif architecture in (ARCHITECTURE_MOSS_IMAGE, ARCHITECTURE_MINIMAX_H3_IMAGE):
             reso = (1024, 1024)
         else:
             reso = (1280, 720)

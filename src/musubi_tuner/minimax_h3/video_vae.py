@@ -720,6 +720,10 @@ def load_video_vae(
                 continue
             tensor = f.get_tensor(file_key, device=device)
             sd[key] = tensor.to(dtype) if tensor.is_floating_point() else tensor
+    # the MiniMax-H3-Image VAE has the same encoder but does not carry the normalization constants
+    for key, values in (("latents_mean", LATENTS_MEAN), ("latents_std", LATENTS_STD)):
+        if key not in sd:
+            sd[key] = torch.tensor(values, dtype=dtype, device=device)
     synchronize_device(device)
     vae.load_state_dict(sd, strict=True, assign=True)
     vae.to(device)

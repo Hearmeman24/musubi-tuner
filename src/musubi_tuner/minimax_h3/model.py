@@ -438,7 +438,12 @@ class Attention(nn.Module):
         self.k_norm = nn.RMSNorm(head_dim, eps=qk_norm_eps, dtype=dtype, device=device)
         self.out_proj = nn.Linear(self.inner_dim, hidden_size, bias=False, dtype=dtype, device=device)
 
-    def forward(self, hidden_states: torch.Tensor, rotation_table: torch.Tensor | None = None) -> torch.Tensor:
+    def forward(
+        self,
+        hidden_states: torch.Tensor,
+        rotation_table: torch.Tensor | None = None,
+        attn_params: AttentionParams | None = None,
+    ) -> torch.Tensor:
         batch_size, sequence_length, _ = hidden_states.shape
         query, key, value = self.qkv_proj(hidden_states).split(self.inner_dim, dim=-1)
         query = self.q_norm(query.reshape(batch_size, sequence_length, self.num_heads, self.head_dim))
@@ -455,8 +460,9 @@ class Attention(nn.Module):
         query = query.to(value)
         key = key.to(value)
 
-        params = AttentionParams.create_attention_params(self.attn_mode, self.split_attn)
-        output = attention([query, key, value], attn_params=params)
+        if attn_params is None:
+            attn_params = AttentionParams.create_attention_params(self.attn_mode, self.split_attn)
+        output = attention([query, key, value], attn_params=attn_params)
         return self.out_proj(output)
 
 
@@ -495,8 +501,8 @@ class RefinerBlock(nn.Module):
         )
         self.mlp = MLP(config.hidden_size, config.ffn_hidden_size, dtype=dtype, device=device)
 
-    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
-        hidden_states = hidden_states + self.attn(self.norm1(hidden_states))
+    def forward(self, hidden_states: torch.Tensor, attn_params: AttentionParams | None = None) -> torch.Tensor:
+        hidden_states = hidden_states + self.attn(self.norm1(hidden_states), attn_params=attn_params)
         return hidden_states + self.mlp(self.norm2(hidden_states))
 
 
@@ -511,9 +517,9 @@ class TokenRefiner(nn.Module):
         )
         self.final_norm = nn.RMSNorm(config.hidden_size, eps=config.final_norm_eps, dtype=dtype, device=device)
 
-    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
+    def forward(self, hidden_states: torch.Tensor, attn_params: AttentionParams | None = None) -> torch.Tensor:
         for block in self.blocks:
-            hidden_states = block(hidden_states)
+            hidden_states = block(hidden_states, attn_params)
         return self.final_norm(hidden_states)
 
 
