@@ -20,7 +20,11 @@ from musubi_tuner.minimax_h3.model import MiniMaxH3Config
 from musubi_tuner.minimax_h3.video_vae import MiniMaxH3VideoVAE, load_video_vae
 from musubi_tuner.minimax_h3_image import utils
 from musubi_tuner.minimax_h3_image.model import NUM_STEPS, SIGMA_GRID, MiniMaxH3ImageModel
-from musubi_tuner.minimax_h3_image_train_network import MiniMaxH3ImageNetworkTrainer, minimax_h3_image_setup_parser
+from musubi_tuner.minimax_h3_image_train_network import (
+    STEP_WEIGHT_PRESETS,
+    MiniMaxH3ImageNetworkTrainer,
+    minimax_h3_image_setup_parser,
+)
 from musubi_tuner.moss_image.moss_image_utils import pad_text_features
 from musubi_tuner.networks import lora_minimax_h3_image
 from musubi_tuner.training.parser_common import setup_parser_common
@@ -250,6 +254,11 @@ def _trainer_args(*extra):
         (["--timestep_sampling", "shift"], "six sampling sigmas"),
         (["--min_timestep", "100"], "six sampling sigmas"),
         (["--weighting_scheme", "logit_normal"], "--weighting_scheme"),
+        (["--step_weights", "sharp"], "--step_weights takes"),
+        (["--step_weights", "1,2,3"], "--step_weights takes"),
+        (["--step_weights", "0,0,0,0,0,0"], "--step_weights takes"),
+        (["--step_weights", "1,1,1,1,1,-1"], "--step_weights takes"),
+        (["--step_weights", "balanced", "--num_timestep_buckets", "6"], "--num_timestep_buckets"),
     ],
 )
 def test_unsupported_options_are_refused(extra, match):
@@ -269,6 +278,18 @@ def test_training_draws_only_the_six_sigmas_evenly():
     buckets = [(i + 0.5) / 6 for i in range(6)]
     _, timesteps = trainer.get_noisy_model_input_and_timesteps(args, ones[:6], zeros[:6], buckets, None, CPU, torch.float32)
     torch.testing.assert_close(timesteps, torch.tensor(SIGMA_GRID[:-1]) * 1000)
+
+
+@pytest.mark.parametrize("value", [*STEP_WEIGHT_PRESETS, "0,1,1,2,0,0"])
+def test_step_weights_set_how_often_each_step_is_drawn(value):
+    trainer, args = MiniMaxH3ImageNetworkTrainer(), _trainer_args("--step_weights", value)
+    trainer.handle_model_specific_args(args)
+    torch.manual_seed(0)
+    zeros, n = torch.zeros(20000, 24, 1, 1), 20000
+    _, timesteps = trainer.get_noisy_model_input_and_timesteps(args, zeros, zeros, None, None, CPU, torch.float32)
+    drawn = torch.stack([(timesteps - sigma * 1000).abs().lt(0.01).sum() / n for sigma in SIGMA_GRID[:-1]])
+    weights = torch.tensor(STEP_WEIGHT_PRESETS.get(value) or [float(v) for v in value.split(",")])
+    torch.testing.assert_close(drawn, weights / weights.sum(), atol=0.015, rtol=0)
 
 
 def test_caches_reach_the_trainer(tmp_path, monkeypatch):

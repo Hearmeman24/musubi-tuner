@@ -25,6 +25,29 @@ from musubi_tuner.utils import model_utils
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
+# --step_weights presets: how often each sampling step is trained, noisiest first. "balanced" follows how far each
+# step moves the image (the gaps of SIGMA_GRID); "layout" and "detail" lean to the noisy and the clean end.
+STEP_WEIGHT_PRESETS = {
+    "balanced": tuple(a - b for a, b in zip(SIGMA_GRID, SIGMA_GRID[1:])),
+    "layout": (0.28, 0.24, 0.18, 0.13, 0.10, 0.07),
+    "detail": (0.03, 0.05, 0.10, 0.17, 0.30, 0.35),
+}
+
+
+def parse_step_weights(value: str) -> tuple[float, ...]:
+    """A preset name, or six comma-separated numbers."""
+    if value in STEP_WEIGHT_PRESETS:
+        return STEP_WEIGHT_PRESETS[value]
+    try:
+        weights = tuple(float(v) for v in value.split(","))
+    except ValueError:
+        weights = ()
+    if len(weights) != NUM_STEPS or not all(0 <= w < float("inf") for w in weights) or sum(weights) <= 0:
+        raise ValueError(
+            f"--step_weights takes {', '.join(STEP_WEIGHT_PRESETS)}, or {NUM_STEPS} comma-separated numbers >= 0, not all 0."
+        )
+    return weights
+
 
 class MiniMaxH3ImageNetworkTrainer(NetworkTrainer):
     dashboard_model_type = ARCHITECTURE_MINIMAX_H3_IMAGE_FULL
@@ -49,9 +72,13 @@ class MiniMaxH3ImageNetworkTrainer(NetworkTrainer):
             raise ValueError("MiniMax-H3-Image does not support --blocks_to_swap.")
         if args.timestep_sampling != "uniform" or args.min_timestep is not None or args.max_timestep is not None:
             raise ValueError(
-                "MiniMax-H3-Image trains on its six sampling sigmas, drawn evenly: use --timestep_sampling uniform "
+                "MiniMax-H3-Image trains on its six sampling sigmas, drawn evenly or by --step_weights: use --timestep_sampling uniform "
                 "without --min_timestep/--max_timestep."
             )
+        if args.step_weights is not None:
+            parse_step_weights(args.step_weights)
+            if args.num_timestep_buckets is not None:
+                raise ValueError("--step_weights cannot be combined with --num_timestep_buckets.")
         if args.weighting_scheme != "none":
             raise ValueError("MiniMax-H3-Image supports --weighting_scheme none only.")
 
@@ -90,7 +117,11 @@ class MiniMaxH3ImageNetworkTrainer(NetworkTrainer):
     def get_noisy_model_input_and_timesteps(self, args, noise, latents, timesteps, noise_scheduler, device, dtype):
         """Draw one of the six steps per sample. Timesteps are returned as sigma * 1000."""
         if timesteps is None:
-            steps = torch.randint(0, NUM_STEPS, (noise.shape[0],), device=device)
+            if args.step_weights is None:
+                steps = torch.randint(0, NUM_STEPS, (noise.shape[0],), device=device)
+            else:
+                weights = torch.tensor(parse_step_weights(args.step_weights), dtype=torch.float32, device=device)
+                steps = torch.multinomial(weights, noise.shape[0], replacement=True)
         else:  # --num_timestep_buckets: stratified draws in [0, 1)
             steps = (torch.as_tensor(timesteps, device=device) * NUM_STEPS).long().clamp(0, NUM_STEPS - 1)
         sigma = torch.tensor(SIGMA_GRID, dtype=torch.float32, device=device)[steps]
@@ -125,6 +156,14 @@ class MiniMaxH3ImageNetworkTrainer(NetworkTrainer):
 
 def minimax_h3_image_setup_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     parser.add_argument("--dit_dtype", type=str, default=None, help="data type for the DiT; only bfloat16 (the default) works")
+    parser.add_argument(
+        "--step_weights",
+        type=str,
+        default=None,
+        help="how often to train each of the six sampling steps: balanced (by how far each moves the image), layout "
+        "(more of the noisy steps), detail (more of the last steps), or six comma-separated numbers, noisiest first. "
+        "Default: evenly",
+    )
     return parser
 
 
