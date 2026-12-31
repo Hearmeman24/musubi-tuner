@@ -1,0 +1,3172 @@
+{
+"_source": {
+"ostris": "ostris/ideogram_4_training_adapter@ca6dbdb1b52fdee52124a8f59060bb175dc61595 ideogram46_training_adapter_v1.safetensors",
+"fizgig_v2": "ShootTheSound/Fizgig-Ideogram-4.6-Training-Adapter@9daf1ae02a0d9b0df88fe2d9c424778f6e32039c fizgig_ideogram_4.6_training_adapter_v2.safetensors"
+},
+"ostris": {
+"diffusion_model.layers.0.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.0.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.0.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.0.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.0.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.0.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.0.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.0.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.0.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.0.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.0.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.0.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.1.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.1.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.1.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.1.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.1.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.1.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.1.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.1.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.1.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.1.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.1.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.1.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.10.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.10.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.10.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.10.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.10.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.10.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.10.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.10.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.10.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.10.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.10.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.10.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.11.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.11.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.11.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.11.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.11.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.11.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.11.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.11.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.11.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.11.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.11.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.11.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.12.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.12.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.12.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.12.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.12.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.12.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.12.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.12.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.12.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.12.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.12.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.12.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.13.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.13.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.13.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.13.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.13.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.13.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.13.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.13.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.13.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.13.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.13.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.13.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.14.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.14.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.14.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.14.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.14.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.14.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.14.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.14.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.14.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.14.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.14.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.14.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.15.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.15.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.15.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.15.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.15.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.15.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.15.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.15.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.15.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.15.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.15.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.15.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.16.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.16.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.16.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.16.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.16.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.16.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.16.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.16.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.16.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.16.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.16.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.16.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.17.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.17.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.17.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.17.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.17.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.17.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.17.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.17.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.17.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.17.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.17.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.17.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.18.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.18.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.18.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.18.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.18.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.18.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.18.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.18.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.18.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.18.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.18.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.18.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.19.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.19.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.19.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.19.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.19.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.19.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.19.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.19.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.19.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.19.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.19.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.19.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.2.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.2.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.2.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.2.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.2.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.2.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.2.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.2.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.2.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.2.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.2.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.2.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.20.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.20.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.20.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.20.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.20.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.20.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.20.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.20.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.20.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.20.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.20.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.20.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.21.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.21.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.21.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.21.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.21.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.21.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.21.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.21.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.21.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.21.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.21.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.21.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.22.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.22.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.22.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.22.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.22.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.22.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.22.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.22.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.22.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.22.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.22.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.22.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.23.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.23.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.23.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.23.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.23.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.23.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.23.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.23.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.23.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.23.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.23.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.23.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.24.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.24.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.24.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.24.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.24.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.24.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.24.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.24.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.24.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.24.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.24.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.24.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.25.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.25.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.25.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.25.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.25.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.25.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.25.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.25.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.25.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.25.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.25.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.25.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.26.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.26.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.26.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.26.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.26.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.26.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.26.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.26.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.26.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.26.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.26.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.26.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.27.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.27.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.27.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.27.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.27.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.27.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.27.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.27.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.27.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.27.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.27.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.27.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.28.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.28.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.28.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.28.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.28.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.28.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.28.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.28.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.28.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.28.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.28.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.28.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.29.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.29.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.29.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.29.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.29.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.29.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.29.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.29.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.29.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.29.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.29.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.29.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.3.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.3.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.3.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.3.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.3.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.3.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.3.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.3.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.3.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.3.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.3.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.3.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.30.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.30.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.30.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.30.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.30.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.30.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.30.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.30.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.30.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.30.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.30.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.30.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.31.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.31.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.31.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.31.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.31.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.31.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.31.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.31.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.31.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.31.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.31.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.31.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.32.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.32.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.32.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.32.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.32.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.32.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.32.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.32.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.32.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.32.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.32.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.32.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.33.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.33.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.33.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.33.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.33.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.33.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.33.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.33.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.33.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.33.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.33.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.33.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.4.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.4.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.4.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.4.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.4.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.4.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.4.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.4.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.4.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.4.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.4.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.4.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.5.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.5.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.5.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.5.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.5.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.5.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.5.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.5.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.5.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.5.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.5.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.5.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.6.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.6.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.6.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.6.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.6.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.6.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.6.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.6.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.6.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.6.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.6.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.6.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.7.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.7.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.7.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.7.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.7.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.7.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.7.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.7.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.7.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.7.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.7.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.7.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.8.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.8.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.8.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.8.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.8.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.8.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.8.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.8.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.8.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.8.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.8.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.8.feed_forward.w3.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.9.adaln_modulation.lora_A.weight": [
+32,
+512
+],
+"diffusion_model.layers.9.adaln_modulation.lora_B.weight": [
+18432,
+32
+],
+"diffusion_model.layers.9.attention.o.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.9.attention.o.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.9.attention.qkv.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.9.attention.qkv.lora_B.weight": [
+13824,
+32
+],
+"diffusion_model.layers.9.feed_forward.w1.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.9.feed_forward.w1.lora_B.weight": [
+12288,
+32
+],
+"diffusion_model.layers.9.feed_forward.w2.lora_A.weight": [
+32,
+12288
+],
+"diffusion_model.layers.9.feed_forward.w2.lora_B.weight": [
+4608,
+32
+],
+"diffusion_model.layers.9.feed_forward.w3.lora_A.weight": [
+32,
+4608
+],
+"diffusion_model.layers.9.feed_forward.w3.lora_B.weight": [
+12288,
+32
+]
+},
+"fizgig_v2": {
+"lora_unet_layers_0_attention_o.alpha": [],
+"lora_unet_layers_0_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_0_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_0_attention_qkv.alpha": [],
+"lora_unet_layers_0_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_0_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_0_feed_forward_w1.alpha": [],
+"lora_unet_layers_0_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_0_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_0_feed_forward_w2.alpha": [],
+"lora_unet_layers_0_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_0_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_0_feed_forward_w3.alpha": [],
+"lora_unet_layers_0_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_0_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_10_attention_o.alpha": [],
+"lora_unet_layers_10_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_10_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_10_attention_qkv.alpha": [],
+"lora_unet_layers_10_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_10_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_10_feed_forward_w1.alpha": [],
+"lora_unet_layers_10_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_10_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_10_feed_forward_w2.alpha": [],
+"lora_unet_layers_10_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_10_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_10_feed_forward_w3.alpha": [],
+"lora_unet_layers_10_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_10_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_11_attention_o.alpha": [],
+"lora_unet_layers_11_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_11_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_11_attention_qkv.alpha": [],
+"lora_unet_layers_11_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_11_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_11_feed_forward_w1.alpha": [],
+"lora_unet_layers_11_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_11_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_11_feed_forward_w2.alpha": [],
+"lora_unet_layers_11_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_11_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_11_feed_forward_w3.alpha": [],
+"lora_unet_layers_11_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_11_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_12_attention_o.alpha": [],
+"lora_unet_layers_12_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_12_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_12_attention_qkv.alpha": [],
+"lora_unet_layers_12_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_12_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_12_feed_forward_w1.alpha": [],
+"lora_unet_layers_12_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_12_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_12_feed_forward_w2.alpha": [],
+"lora_unet_layers_12_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_12_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_12_feed_forward_w3.alpha": [],
+"lora_unet_layers_12_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_12_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_13_attention_o.alpha": [],
+"lora_unet_layers_13_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_13_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_13_attention_qkv.alpha": [],
+"lora_unet_layers_13_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_13_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_13_feed_forward_w1.alpha": [],
+"lora_unet_layers_13_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_13_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_13_feed_forward_w2.alpha": [],
+"lora_unet_layers_13_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_13_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_13_feed_forward_w3.alpha": [],
+"lora_unet_layers_13_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_13_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_14_attention_o.alpha": [],
+"lora_unet_layers_14_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_14_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_14_attention_qkv.alpha": [],
+"lora_unet_layers_14_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_14_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_14_feed_forward_w1.alpha": [],
+"lora_unet_layers_14_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_14_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_14_feed_forward_w2.alpha": [],
+"lora_unet_layers_14_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_14_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_14_feed_forward_w3.alpha": [],
+"lora_unet_layers_14_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_14_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_15_attention_o.alpha": [],
+"lora_unet_layers_15_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_15_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_15_attention_qkv.alpha": [],
+"lora_unet_layers_15_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_15_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_15_feed_forward_w1.alpha": [],
+"lora_unet_layers_15_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_15_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_15_feed_forward_w2.alpha": [],
+"lora_unet_layers_15_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_15_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_15_feed_forward_w3.alpha": [],
+"lora_unet_layers_15_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_15_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_16_attention_o.alpha": [],
+"lora_unet_layers_16_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_16_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_16_attention_qkv.alpha": [],
+"lora_unet_layers_16_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_16_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_16_feed_forward_w1.alpha": [],
+"lora_unet_layers_16_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_16_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_16_feed_forward_w2.alpha": [],
+"lora_unet_layers_16_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_16_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_16_feed_forward_w3.alpha": [],
+"lora_unet_layers_16_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_16_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_17_attention_o.alpha": [],
+"lora_unet_layers_17_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_17_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_17_attention_qkv.alpha": [],
+"lora_unet_layers_17_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_17_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_17_feed_forward_w1.alpha": [],
+"lora_unet_layers_17_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_17_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_17_feed_forward_w2.alpha": [],
+"lora_unet_layers_17_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_17_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_17_feed_forward_w3.alpha": [],
+"lora_unet_layers_17_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_17_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_18_attention_o.alpha": [],
+"lora_unet_layers_18_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_18_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_18_attention_qkv.alpha": [],
+"lora_unet_layers_18_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_18_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_18_feed_forward_w1.alpha": [],
+"lora_unet_layers_18_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_18_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_18_feed_forward_w2.alpha": [],
+"lora_unet_layers_18_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_18_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_18_feed_forward_w3.alpha": [],
+"lora_unet_layers_18_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_18_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_19_attention_o.alpha": [],
+"lora_unet_layers_19_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_19_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_19_attention_qkv.alpha": [],
+"lora_unet_layers_19_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_19_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_19_feed_forward_w1.alpha": [],
+"lora_unet_layers_19_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_19_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_19_feed_forward_w2.alpha": [],
+"lora_unet_layers_19_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_19_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_19_feed_forward_w3.alpha": [],
+"lora_unet_layers_19_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_19_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_1_attention_o.alpha": [],
+"lora_unet_layers_1_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_1_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_1_attention_qkv.alpha": [],
+"lora_unet_layers_1_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_1_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_1_feed_forward_w1.alpha": [],
+"lora_unet_layers_1_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_1_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_1_feed_forward_w2.alpha": [],
+"lora_unet_layers_1_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_1_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_1_feed_forward_w3.alpha": [],
+"lora_unet_layers_1_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_1_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_20_attention_o.alpha": [],
+"lora_unet_layers_20_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_20_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_20_attention_qkv.alpha": [],
+"lora_unet_layers_20_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_20_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_20_feed_forward_w1.alpha": [],
+"lora_unet_layers_20_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_20_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_20_feed_forward_w2.alpha": [],
+"lora_unet_layers_20_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_20_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_20_feed_forward_w3.alpha": [],
+"lora_unet_layers_20_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_20_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_21_attention_o.alpha": [],
+"lora_unet_layers_21_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_21_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_21_attention_qkv.alpha": [],
+"lora_unet_layers_21_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_21_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_21_feed_forward_w1.alpha": [],
+"lora_unet_layers_21_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_21_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_21_feed_forward_w2.alpha": [],
+"lora_unet_layers_21_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_21_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_21_feed_forward_w3.alpha": [],
+"lora_unet_layers_21_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_21_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_22_attention_o.alpha": [],
+"lora_unet_layers_22_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_22_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_22_attention_qkv.alpha": [],
+"lora_unet_layers_22_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_22_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_22_feed_forward_w1.alpha": [],
+"lora_unet_layers_22_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_22_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_22_feed_forward_w2.alpha": [],
+"lora_unet_layers_22_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_22_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_22_feed_forward_w3.alpha": [],
+"lora_unet_layers_22_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_22_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_23_attention_o.alpha": [],
+"lora_unet_layers_23_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_23_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_23_attention_qkv.alpha": [],
+"lora_unet_layers_23_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_23_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_23_feed_forward_w1.alpha": [],
+"lora_unet_layers_23_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_23_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_23_feed_forward_w2.alpha": [],
+"lora_unet_layers_23_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_23_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_23_feed_forward_w3.alpha": [],
+"lora_unet_layers_23_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_23_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_24_attention_o.alpha": [],
+"lora_unet_layers_24_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_24_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_24_attention_qkv.alpha": [],
+"lora_unet_layers_24_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_24_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_24_feed_forward_w1.alpha": [],
+"lora_unet_layers_24_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_24_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_24_feed_forward_w2.alpha": [],
+"lora_unet_layers_24_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_24_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_24_feed_forward_w3.alpha": [],
+"lora_unet_layers_24_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_24_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_25_attention_o.alpha": [],
+"lora_unet_layers_25_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_25_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_25_attention_qkv.alpha": [],
+"lora_unet_layers_25_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_25_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_25_feed_forward_w1.alpha": [],
+"lora_unet_layers_25_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_25_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_25_feed_forward_w2.alpha": [],
+"lora_unet_layers_25_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_25_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_25_feed_forward_w3.alpha": [],
+"lora_unet_layers_25_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_25_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_26_attention_o.alpha": [],
+"lora_unet_layers_26_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_26_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_26_attention_qkv.alpha": [],
+"lora_unet_layers_26_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_26_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_26_feed_forward_w1.alpha": [],
+"lora_unet_layers_26_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_26_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_26_feed_forward_w2.alpha": [],
+"lora_unet_layers_26_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_26_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_26_feed_forward_w3.alpha": [],
+"lora_unet_layers_26_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_26_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_27_attention_o.alpha": [],
+"lora_unet_layers_27_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_27_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_27_attention_qkv.alpha": [],
+"lora_unet_layers_27_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_27_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_27_feed_forward_w1.alpha": [],
+"lora_unet_layers_27_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_27_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_27_feed_forward_w2.alpha": [],
+"lora_unet_layers_27_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_27_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_27_feed_forward_w3.alpha": [],
+"lora_unet_layers_27_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_27_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_28_attention_o.alpha": [],
+"lora_unet_layers_28_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_28_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_28_attention_qkv.alpha": [],
+"lora_unet_layers_28_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_28_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_28_feed_forward_w1.alpha": [],
+"lora_unet_layers_28_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_28_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_28_feed_forward_w2.alpha": [],
+"lora_unet_layers_28_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_28_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_28_feed_forward_w3.alpha": [],
+"lora_unet_layers_28_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_28_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_29_attention_o.alpha": [],
+"lora_unet_layers_29_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_29_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_29_attention_qkv.alpha": [],
+"lora_unet_layers_29_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_29_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_29_feed_forward_w1.alpha": [],
+"lora_unet_layers_29_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_29_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_29_feed_forward_w2.alpha": [],
+"lora_unet_layers_29_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_29_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_29_feed_forward_w3.alpha": [],
+"lora_unet_layers_29_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_29_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_2_attention_o.alpha": [],
+"lora_unet_layers_2_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_2_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_2_attention_qkv.alpha": [],
+"lora_unet_layers_2_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_2_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_2_feed_forward_w1.alpha": [],
+"lora_unet_layers_2_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_2_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_2_feed_forward_w2.alpha": [],
+"lora_unet_layers_2_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_2_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_2_feed_forward_w3.alpha": [],
+"lora_unet_layers_2_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_2_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_30_attention_o.alpha": [],
+"lora_unet_layers_30_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_30_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_30_attention_qkv.alpha": [],
+"lora_unet_layers_30_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_30_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_30_feed_forward_w1.alpha": [],
+"lora_unet_layers_30_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_30_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_30_feed_forward_w2.alpha": [],
+"lora_unet_layers_30_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_30_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_30_feed_forward_w3.alpha": [],
+"lora_unet_layers_30_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_30_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_31_attention_o.alpha": [],
+"lora_unet_layers_31_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_31_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_31_attention_qkv.alpha": [],
+"lora_unet_layers_31_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_31_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_31_feed_forward_w1.alpha": [],
+"lora_unet_layers_31_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_31_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_31_feed_forward_w2.alpha": [],
+"lora_unet_layers_31_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_31_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_31_feed_forward_w3.alpha": [],
+"lora_unet_layers_31_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_31_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_32_attention_o.alpha": [],
+"lora_unet_layers_32_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_32_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_32_attention_qkv.alpha": [],
+"lora_unet_layers_32_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_32_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_32_feed_forward_w1.alpha": [],
+"lora_unet_layers_32_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_32_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_32_feed_forward_w2.alpha": [],
+"lora_unet_layers_32_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_32_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_32_feed_forward_w3.alpha": [],
+"lora_unet_layers_32_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_32_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_33_attention_o.alpha": [],
+"lora_unet_layers_33_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_33_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_33_attention_qkv.alpha": [],
+"lora_unet_layers_33_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_33_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_33_feed_forward_w1.alpha": [],
+"lora_unet_layers_33_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_33_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_33_feed_forward_w2.alpha": [],
+"lora_unet_layers_33_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_33_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_33_feed_forward_w3.alpha": [],
+"lora_unet_layers_33_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_33_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_3_attention_o.alpha": [],
+"lora_unet_layers_3_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_3_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_3_attention_qkv.alpha": [],
+"lora_unet_layers_3_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_3_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_3_feed_forward_w1.alpha": [],
+"lora_unet_layers_3_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_3_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_3_feed_forward_w2.alpha": [],
+"lora_unet_layers_3_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_3_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_3_feed_forward_w3.alpha": [],
+"lora_unet_layers_3_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_3_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_4_attention_o.alpha": [],
+"lora_unet_layers_4_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_4_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_4_attention_qkv.alpha": [],
+"lora_unet_layers_4_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_4_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_4_feed_forward_w1.alpha": [],
+"lora_unet_layers_4_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_4_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_4_feed_forward_w2.alpha": [],
+"lora_unet_layers_4_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_4_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_4_feed_forward_w3.alpha": [],
+"lora_unet_layers_4_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_4_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_5_attention_o.alpha": [],
+"lora_unet_layers_5_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_5_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_5_attention_qkv.alpha": [],
+"lora_unet_layers_5_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_5_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_5_feed_forward_w1.alpha": [],
+"lora_unet_layers_5_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_5_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_5_feed_forward_w2.alpha": [],
+"lora_unet_layers_5_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_5_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_5_feed_forward_w3.alpha": [],
+"lora_unet_layers_5_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_5_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_6_attention_o.alpha": [],
+"lora_unet_layers_6_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_6_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_6_attention_qkv.alpha": [],
+"lora_unet_layers_6_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_6_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_6_feed_forward_w1.alpha": [],
+"lora_unet_layers_6_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_6_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_6_feed_forward_w2.alpha": [],
+"lora_unet_layers_6_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_6_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_6_feed_forward_w3.alpha": [],
+"lora_unet_layers_6_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_6_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_7_attention_o.alpha": [],
+"lora_unet_layers_7_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_7_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_7_attention_qkv.alpha": [],
+"lora_unet_layers_7_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_7_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_7_feed_forward_w1.alpha": [],
+"lora_unet_layers_7_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_7_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_7_feed_forward_w2.alpha": [],
+"lora_unet_layers_7_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_7_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_7_feed_forward_w3.alpha": [],
+"lora_unet_layers_7_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_7_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_8_attention_o.alpha": [],
+"lora_unet_layers_8_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_8_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_8_attention_qkv.alpha": [],
+"lora_unet_layers_8_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_8_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_8_feed_forward_w1.alpha": [],
+"lora_unet_layers_8_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_8_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_8_feed_forward_w2.alpha": [],
+"lora_unet_layers_8_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_8_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_8_feed_forward_w3.alpha": [],
+"lora_unet_layers_8_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_8_feed_forward_w3.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_9_attention_o.alpha": [],
+"lora_unet_layers_9_attention_o.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_9_attention_o.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_9_attention_qkv.alpha": [],
+"lora_unet_layers_9_attention_qkv.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_9_attention_qkv.lora_up.weight": [
+13824,
+4
+],
+"lora_unet_layers_9_feed_forward_w1.alpha": [],
+"lora_unet_layers_9_feed_forward_w1.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_9_feed_forward_w1.lora_up.weight": [
+12288,
+4
+],
+"lora_unet_layers_9_feed_forward_w2.alpha": [],
+"lora_unet_layers_9_feed_forward_w2.lora_down.weight": [
+4,
+12288
+],
+"lora_unet_layers_9_feed_forward_w2.lora_up.weight": [
+4608,
+4
+],
+"lora_unet_layers_9_feed_forward_w3.alpha": [],
+"lora_unet_layers_9_feed_forward_w3.lora_down.weight": [
+4,
+4608
+],
+"lora_unet_layers_9_feed_forward_w3.lora_up.weight": [
+12288,
+4
+]
+}
+}

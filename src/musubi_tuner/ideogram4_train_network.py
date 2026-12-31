@@ -3,6 +3,7 @@ import dataclasses
 import gc
 import logging
 import os
+from contextlib import nullcontext
 from typing import Optional
 
 try:
@@ -16,7 +17,9 @@ from accelerate import Accelerator
 
 from musubi_tuner.dataset.image_video_dataset import ARCHITECTURE_IDEOGRAM4, ARCHITECTURE_IDEOGRAM4_FULL
 from musubi_tuner.ideogram4 import ideogram4_utils
-from musubi_tuner.ideogram4.guidance_loss import GuidanceLoss, validate_guidance_loss_args
+from musubi_tuner.ideogram4.guidance_loss import GuidanceLoss, load_guidance_uncond_cache, validate_guidance_loss_args
+from musubi_tuner.ideogram4.lora_ema import LoraEma
+from musubi_tuner.ideogram4.training_adapter import TrainingAdapter, install_training_adapter
 from musubi_tuner.ideogram4.sampler_configs import PRESETS
 from musubi_tuner.ideogram4.variants import (
     SPECS,
@@ -53,6 +56,16 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         self._sampling: SamplingSettings | None = None
         # resolved once in on_train_start; None = guidance loss off
         self._guidance_loss: GuidanceLoss | None = None
+        # resolved in handle_model_specific_args: False = every DiT forward runs outside autocast
+        self._dit_autocast = True
+        # installed in load_transformer; on while training, off for samples
+        self._training_adapter: TrainingAdapter | None = None
+        # caption dropout: rate, the blank-prompt features (loaded in on_train_start) and its RNG
+        self._caption_dropout_rate = 0.0
+        self._caption_dropout_features: torch.Tensor | None = None
+        self._caption_dropout_generator: torch.Generator | None = None
+        # set up in on_train_start when --ideogram4_lora_ema_decay is set
+        self._lora_ema: LoraEma | None = None
 
     @property
     def architecture(self) -> str:
@@ -76,6 +89,8 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         if args.weighting_scheme != "none":
             raise ValueError("Ideogram 4 currently supports --weighting_scheme none only.")
         validate_guidance_loss_args(args)
+        validate_fix_args(args)
+        self._caption_dropout_rate = float(getattr(args, "ideogram4_caption_dropout_rate", 0.0) or 0.0)
         # the variant decides the sampler defaults and the CFG mode; detect it from the DiT keys once
         self._variant = ideogram4_utils.detect_ideogram4_variant(args.dit)
         self._sampling = resolve_sampling_settings(SPECS[self._variant], args, lora_sampling=True)
@@ -85,6 +100,13 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
             self._sampling.sampler_preset,
             self._sampling.initial_sigma,
             self._sampling.cfg_mode.value,
+        )
+        self._dit_autocast = resolve_dit_autocast(self._variant, getattr(args, "ideogram4_dit_autocast", "auto"))
+        logger.info(
+            "Ideogram DiT autocast: %s (--ideogram4_dit_autocast %s, --mixed_precision %s)",
+            "on" if self._dit_autocast else "off: every DiT forward runs in the weights' dtype, the LoRA in fp32",
+            getattr(args, "ideogram4_dit_autocast", "auto"),
+            args.mixed_precision,
         )
         if args.unconditional_dit and self._sampling.cfg_mode != CfgMode.UNCOND_DIT:
             logger.warning(
@@ -154,6 +176,9 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         sample_parameters,
         dit_dtype,
     ) -> None:
+        if self._training_adapter is not None:
+            # samples show the user's LoRA on the plain distilled DiT, as at inference
+            self._training_adapter.set_enabled(False)
         if self._sampling.cfg_mode == CfgMode.UNCOND_DIT and self.unconditional_transformer is None:
             logger.info(f"Loading Ideogram 4 unconditional DiT from {args.unconditional_dit}")
             self.unconditional_transformer = ideogram4_utils.load_ideogram4_transformer(
@@ -178,6 +203,8 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         sample_parameters,
         dit_dtype,
     ) -> None:
+        if self._training_adapter is not None:
+            self._training_adapter.set_enabled(True)
         if self.unconditional_transformer is not None:
             self.unconditional_transformer.to("cpu")
             del self.unconditional_transformer
@@ -215,11 +242,10 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         vae.to(accelerator.device)
         vae.eval()
         conditional_transformer = accelerator.unwrap_model(transformer, keep_fp32_wrapper=False)
-        # Sampling runs under the caller's accelerator.autocast() (see NetworkTrainer.sample_images), so
-        # it follows --mixed_precision exactly like training's call_dit(). This used to force autocast off
-        # to dodge a checkerboard, but the real cause was Ideogram4MRoPE losing precision under autocast;
-        # now that MRoPE pins its frequency matmul to fp32, autocast sampling is safe and we let the
-        # mixed-precision regime match between training and sampling.
+        # Sampling runs under the caller's accelerator.autocast() (see NetworkTrainer.sample_images). The DiT
+        # follows it only when --ideogram4_dit_autocast resolves to on (Ideogram 4); with it off (4.6 by
+        # default) the DiT's own autocast_enabled=False guard runs every forward outside autocast, so
+        # sampling and training use the same precision either way.
         images = ideogram4_utils.generate_images(
             conditional_transformer=conditional_transformer,
             unconditional_transformer=self.unconditional_transformer,
@@ -275,9 +301,34 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         )
         if self._variant is not None and model.variant != self._variant:
             raise ValueError(f"{dit_path} loaded as {model.variant.value}, but --dit was detected as {self._variant.value}")
+        # the guard sits in the DiT's forward, so it also beats the autocast accelerate.prepare() wraps it in
+        model.autocast_enabled = self._dit_autocast
+        adapter_path = getattr(args, "ideogram4_training_adapter", None)
+        if adapter_path:
+            # installed before the LoRA network is applied, so the user's LoRA wraps (sits on top of) it
+            self._training_adapter = install_training_adapter(
+                model, adapter_path, multiplier=float(args.ideogram4_training_adapter_multiplier)
+            )
         return model
 
     def on_train_start(self, args, accelerator, network, transformer, optimizer) -> None:
+        if self._caption_dropout_rate > 0.0:
+            self._caption_dropout_features = load_guidance_uncond_cache(args.ideogram4_uncond_cache)
+            self._caption_dropout_generator = _caption_dropout_generator(args, accelerator)
+            logger.info(
+                "Ideogram caption dropout: rate=%s uncond=%s (%d tokens)",
+                self._caption_dropout_rate,
+                args.ideogram4_uncond_cache,
+                self._caption_dropout_features.shape[0],
+            )
+        decay = getattr(args, "ideogram4_lora_ema_decay", None)
+        if decay:
+            self._lora_ema = LoraEma.attach(accelerator.unwrap_model(network), float(decay))
+            logger.info(
+                "Ideogram LoRA EMA: decay=%s over %d tensors; checkpoints save the EMA weights", decay, len(self._lora_ema.shadow)
+            )
+            if getattr(args, "resume", None):
+                logger.warning("LoRA EMA is not part of the saved state: after a resume it restarts from the current weights")
         self._guidance_loss = GuidanceLoss.from_args(args)
         if self._guidance_loss is not None:
             logger.info(
@@ -297,7 +348,23 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         if float(args.ideogram4_guidance_loss_scale) > 0.0:
             metadata["ss_ideogram4_guidance_loss_sigma_min"] = str(args.ideogram4_guidance_loss_sigma_min)
             metadata["ss_ideogram4_guidance_loss_uncond_cache"] = os.path.basename(args.ideogram4_guidance_loss_uncond_cache)
+        metadata["ss_ideogram4_dit_autocast"] = "on" if self._dit_autocast else "off"
+        adapter = getattr(args, "ideogram4_training_adapter", None)
+        if adapter:
+            metadata["ss_ideogram4_training_adapter"] = os.path.basename(adapter)
+            metadata["ss_ideogram4_training_adapter_multiplier"] = str(args.ideogram4_training_adapter_multiplier)
+        rate = float(getattr(args, "ideogram4_caption_dropout_rate", 0.0) or 0.0)
+        if rate > 0.0:
+            metadata["ss_caption_dropout_rate"] = str(rate)
+        decay = getattr(args, "ideogram4_lora_ema_decay", None)
+        if decay:
+            metadata["ss_ideogram4_lora_ema"] = "true"
+            metadata["ss_ideogram4_lora_ema_decay"] = str(decay)
         return metadata
+
+    def on_post_optimizer_step(self, args, accelerator, network, transformer, sync_gradients, global_step) -> None:
+        if self._lora_ema is not None and sync_gradients:
+            self._lora_ema.update()
 
     def compile_transformer(self, args, transformer):
         return model_utils.compile_transformer(args, transformer, [transformer.layers], disable_linear=self.blocks_to_swap > 0)
@@ -317,6 +384,19 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         if features.device != device:
             self._guidance_loss = dataclasses.replace(self._guidance_loss, uncond_features=features.to(device))
         return self._guidance_loss.uncond_features
+
+    def _apply_caption_dropout(self, args: argparse.Namespace, text_features: list[torch.Tensor]) -> list[torch.Tensor]:
+        """Replace each sample's caption features with the blank prompt's, with probability
+        --ideogram4_caption_dropout_rate (the same blank-prompt cache the guidance loss uses)."""
+        if self._caption_dropout_rate <= 0.0:
+            return text_features
+        if self._caption_dropout_generator is None:
+            self._caption_dropout_generator = torch.Generator().manual_seed(int(getattr(args, "seed", 0) or 0))
+        drop = torch.rand(len(text_features), generator=self._caption_dropout_generator) < self._caption_dropout_rate
+        if not bool(drop.any()):
+            return text_features
+        blank = self._caption_dropout_features
+        return [blank.to(device=f.device, dtype=f.dtype) if d else f for f, d in zip(text_features, drop.tolist())]
 
     @staticmethod
     def _text_pad_multiple(args: argparse.Namespace) -> int:
@@ -359,14 +439,13 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         image_tokens = ideogram4_utils.flatten_token_grid(noisy_model_input).to(device=accelerator.device, dtype=input_dtype)
         x = torch.nn.functional.pad(image_tokens, (0, 0, 0, int(inputs["max_text_tokens"])))  # zero text positions
 
-        # Run the DiT under accelerator.autocast() like every other architecture, so --mixed_precision
-        # selects the compute regime: bf16 -> autocast mixed precision (LoRA computed in bf16), and the
-        # default 'no' -> a true no-op, i.e. fp32 LoRA over the bf16 base (the previous Ideogram 4
-        # behaviour, unchanged). This is only safe because Ideogram4MRoPE forces its frequency matmul to
-        # fp32 internally; without that guard autocast would collapse the image RoPE positions to a single
-        # value (offset 2**16, below bf16 resolution) and produce a flat checkerboard.
+        # --ideogram4_dit_autocast on (Ideogram 4): run under accelerator.autocast(), so --mixed_precision
+        # selects the regime (bf16 -> autocast, LoRA computed in bf16). That relies on Ideogram4MRoPE forcing
+        # its frequency matmul to fp32. Off (4.6 by default): no autocast at all; the DiT's own guard
+        # (autocast_enabled=False) also overrides the autocast accelerate wrapped its forward in, so the base
+        # runs in its weights' dtype and the fp32 LoRA computes in fp32 (official 4.6 recipe).
         # (Gradient checkpointing is non-reentrant, so the inputs need no requires_grad.)
-        with accelerator.autocast():
+        with accelerator.autocast() if self._dit_autocast else nullcontext():
             model_pred = model(
                 llm_features=inputs["llm_features"],
                 x=x,
@@ -394,7 +473,7 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
     ) -> DiTOutput:
         del kwargs
         model = transformer
-        text_features = batch["i4_llm_features"]
+        text_features = self._apply_caption_dropout(args, batch["i4_llm_features"])
 
         # Training samples use t=0 as clean and t=1 as noise. The Ideogram 4
         # transformer uses the inverse convention: t=0 is noise and t=1 is clean.
@@ -482,6 +561,46 @@ class Ideogram4NetworkTrainer(NetworkTrainer):
         return loss, loss_metrics
 
 
+def resolve_dit_autocast(variant: Ideogram4Variant | None, choice: str) -> bool:
+    """True: DiT forwards follow --mixed_precision autocast. auto is off for 4.6, on otherwise."""
+    if choice == "on":
+        return True
+    if choice == "off":
+        return False
+    if choice == "auto":
+        return variant != Ideogram4Variant.V4_6
+    raise ValueError(f"--ideogram4_dit_autocast must be auto, on or off, got {choice!r}")
+
+
+def validate_fix_args(args: argparse.Namespace) -> None:
+    rate = float(getattr(args, "ideogram4_caption_dropout_rate", 0.0) or 0.0)
+    if not 0.0 <= rate < 1.0:
+        raise ValueError(f"--ideogram4_caption_dropout_rate must be in [0, 1), got {rate}")
+    if rate > 0.0 and not getattr(args, "ideogram4_uncond_cache", None):
+        raise ValueError(
+            "--ideogram4_caption_dropout_rate requires --ideogram4_uncond_cache"
+            " (write one with ideogram4_cache_text_encoder_outputs.py --uncond_output)"
+        )
+    decay = getattr(args, "ideogram4_lora_ema_decay", None)
+    if decay is not None and not 0.0 < float(decay) < 1.0:
+        raise ValueError(f"--ideogram4_lora_ema_decay must be in (0, 1), got {decay}")
+    adapter = getattr(args, "ideogram4_training_adapter", None)
+    if adapter:
+        if not os.path.isfile(adapter):
+            raise ValueError(f"--ideogram4_training_adapter: no file at {adapter}")
+        if getattr(args, "fp8_base", False) and not getattr(args, "fp8_scaled", False):
+            raise ValueError("--ideogram4_training_adapter does not support --fp8_base without --fp8_scaled")
+        if getattr(args, "base_weights", None):
+            raise ValueError(
+                "--ideogram4_training_adapter cannot be combined with --base_weights (merged weights stay on for samples)"
+            )
+
+
+def _caption_dropout_generator(args: argparse.Namespace, accelerator) -> torch.Generator:
+    seed = int(getattr(args, "seed", 0) or 0) + 7919 * int(getattr(accelerator, "process_index", 0))
+    return torch.Generator().manual_seed(seed)
+
+
 def ideogram4_setup_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     parser.set_defaults(timestep_sampling="ideogram4_shift")
     parser.add_argument("--unconditional_dit", type=str, default=None, help="unconditional Ideogram 4 DiT safetensors path")
@@ -534,6 +653,47 @@ def ideogram4_setup_parser(parser: argparse.ArgumentParser) -> argparse.Argument
         type=str,
         default=None,
         help="blank-prompt features for the guidance loss, written by ideogram4_cache_text_encoder_outputs.py --uncond_output",
+    )
+    parser.add_argument(
+        "--ideogram4_dit_autocast",
+        choices=["auto", "on", "off"],
+        default="auto",
+        help="run DiT forwards under --mixed_precision autocast. auto (default): off for Ideogram 4.6, whose forward breaks"
+        " under bf16 autocast (gray/noisy samples, fried LoRAs): the base then runs in its weights' dtype and the LoRA in"
+        " fp32; on for Ideogram 4",
+    )
+    parser.add_argument(
+        "--ideogram4_training_adapter",
+        type=str,
+        default=None,
+        help="frozen training adapter LoRA (e.g. ostris/ideogram_4_training_adapter ideogram46_training_adapter_v1."
+        "safetensors, or Fizgig v2) applied under the trained LoRA during training, off for samples, never saved",
+    )
+    parser.add_argument(
+        "--ideogram4_training_adapter_multiplier",
+        type=float,
+        default=1.0,
+        help="strength of --ideogram4_training_adapter (default 1.0)",
+    )
+    parser.add_argument(
+        "--ideogram4_caption_dropout_rate",
+        type=float,
+        default=0.0,
+        help="replace a sample's caption with the blank prompt with this probability (0 = off; official 4.6 recipe: 0.1)."
+        " Requires --ideogram4_uncond_cache",
+    )
+    parser.add_argument(
+        "--ideogram4_uncond_cache",
+        type=str,
+        default=None,
+        help="blank-prompt features for caption dropout, written by ideogram4_cache_text_encoder_outputs.py --uncond_output",
+    )
+    parser.add_argument(
+        "--ideogram4_lora_ema_decay",
+        type=float,
+        default=None,
+        help="keep an EMA of the LoRA weights with this decay (e.g. 0.999; off by default). Checkpoints then hold the"
+        " EMA weights (metadata ss_ideogram4_lora_ema=true)",
     )
     parser.add_argument(
         "--log_loss_stats", action="store_true", help="log Ideogram 4 prediction/target diagnostics during training"
