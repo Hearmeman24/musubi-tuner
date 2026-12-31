@@ -308,6 +308,10 @@ class Ideogram4Transformer(nn.Module):
         self.gradient_checkpointing = False
         self.activation_cpu_offloading = False
         self.blocks_to_swap = None
+        # False: every forward runs outside autocast, even when a caller (or accelerate's prepare(), which wraps
+        # forward in autocast under --mixed_precision bf16) enables it. Ideogram 4.6 needs this: under bf16
+        # autocast it predicts gray/noisy images and LoRAs trained that way come out fried.
+        self.autocast_enabled = True
         # create_offloader returns a LoRAStreamOffloader (not a ModelOffloader subclass) when the
         # BlockSwapConfig requests h2d_only streaming, so the annotation covers both implementations.
         self.offloader: ModelOffloader | LoRAStreamOffloader | None = None
@@ -422,7 +426,14 @@ class Ideogram4Transformer(nn.Module):
             block = create_cpu_offloading_wrapper(block, self.input_proj.weight.device)
         return torch.utils.checkpoint.checkpoint(block, *args, use_reentrant=False)
 
-    def forward(
+    def forward(self, **kwargs) -> torch.Tensor:
+        """Velocity prediction; see ``_forward``. With ``autocast_enabled`` False it runs outside autocast."""
+        if self.autocast_enabled:
+            return self._forward(**kwargs)
+        with torch.autocast(device_type=kwargs["x"].device.type, enabled=False):
+            return self._forward(**kwargs)
+
+    def _forward(
         self,
         *,
         llm_features: torch.Tensor,

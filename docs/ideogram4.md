@@ -309,4 +309,25 @@ accelerate launch src/musubi_tuner/ideogram4_train_network.py --dit ideogram_4.6
   --ideogram4_guidance_loss_uncond_cache i46_uncond.safetensors ...
 ```
 
-- **LoRA metadata**: saved LoRAs record `ss_ideogram4_variant`, `ss_ideogram4_shift_alpha` and `ss_ideogram4_guidance_loss_scale` (plus `ss_ideogram4_guidance_loss_sigma_min` and the uncond cache file name when the guidance loss is on).
+- **No autocast** (`--ideogram4_dit_autocast auto|on|off`, default `auto`): 4.6's forward breaks under mixed-precision autocast (bf16 gives gray/noisy samples, fp16 NaN, and LoRAs trained that way come out fried). With `auto` every 4.6 DiT forward (training, the guidance-loss forward and samples) runs outside autocast, even under `--mixed_precision bf16` and inside the autocast `accelerate` wraps the prepared model in: the guard sits in the DiT's own `forward`. The base then computes in its weights' dtype (bf16), the inputs are cast to it, and the LoRA computes in fp32 with fp32 master weights (they stay fp32 under `--mixed_precision bf16`, so small updates do not round away). `auto` keeps autocast on for Ideogram 4; `on`/`off` force either.
+- **Training adapter** (`--ideogram4_training_adapter PATH`, `--ideogram4_training_adapter_multiplier`, default `1.0`): 4.6 is distilled to 12 steps without CFG, and LoRAs trained straight on it break that distillation (broken faces and text at 12 steps). The official trainers train over a frozen adapter, on only while training. Supported files: `ostris/ideogram_4_training_adapter` `ideogram46_training_adapter_v1.safetensors` (ai-toolkit/PEFT keys, rank 32, revision `ca6dbdb1b52fdee52124a8f59060bb175dc61595`) and `ShootTheSound/Fizgig-Ideogram-4.6-Training-Adapter` v2 (kohya keys with alpha). Every key must map onto a Linear of the DiT with matching shapes, or training stops before it starts. The adapter is hooked in before the LoRA is applied, so the LoRA sits on top of it; it has no trainable parameters, is never part of the saved LoRA, and is switched off while sample images are rendered (and on again after). It cannot be combined with `--base_weights` or `--fp8_base` without `--fp8_scaled`.
+
+```bash
+hf download ostris/ideogram_4_training_adapter ideogram46_training_adapter_v1.safetensors \
+  --revision ca6dbdb1b52fdee52124a8f59060bb175dc61595
+```
+
+- **Caption dropout** (`--ideogram4_caption_dropout_rate R`, default `0` = off; the official 4.6 recipe uses `0.1`): each sample's caption features are replaced by the blank prompt's with probability R. The blank-prompt features come from `--ideogram4_uncond_cache`, the same file `--uncond_output` writes for the guidance loss.
+- **LoRA EMA** (`--ideogram4_lora_ema_decay D`, off by default; the official recipe uses `0.999`): keeps an fp32 EMA of the LoRA weights, updated after every optimizer step. The decay warms up as in diffusers' `EMAModel`, `min(D, (1 + n) / (10 + n))` after n updates. With it on, every checkpoint holds the EMA weights (`ss_ideogram4_lora_ema=true`). The EMA is not in `--save_state`: after `--resume` it restarts from the resumed weights. Samples use the live weights.
+- **Official 4.6 recipe** (the diffusers and ai-toolkit trainers): no autocast, the training adapter, caption dropout 0.1, EMA 0.999, AdamW with `betas=(0.9,0.95)` and `eps=1e-15` (`--optimizer_args "betas=(0.9,0.95)" eps=1e-15 weight_decay=0.0`). Community defaults: rank 32, LR 1e-4 constant, LoRA on q/k/v/out and w1/w2/w3 (this fork's LoRA covers `attention.qkv`, `attention.o` and `feed_forward.w1/w2/w3`; `adaln_modulation` is excluded).
+
+```bash
+accelerate launch --mixed_precision bf16 src/musubi_tuner/ideogram4_train_network.py --dit ideogram_4.6_bf16.safetensors \
+  --network_module networks.lora_ideogram4 --network_dim 32 --network_alpha 32 --mixed_precision bf16 \
+  --optimizer_type AdamW --optimizer_args "betas=(0.9,0.95)" eps=1e-15 weight_decay=0.0 \
+  --learning_rate 1e-4 --lr_scheduler constant --timestep_sampling ideogram4_shift --ideogram4_shift_alpha 0.25 \
+  --ideogram4_training_adapter ideogram46_training_adapter_v1.safetensors \
+  --ideogram4_caption_dropout_rate 0.1 --ideogram4_uncond_cache i46_uncond.safetensors ...
+```
+
+- **LoRA metadata**: saved LoRAs record `ss_ideogram4_variant`, `ss_ideogram4_shift_alpha`, `ss_ideogram4_guidance_loss_scale` (plus `ss_ideogram4_guidance_loss_sigma_min` and the uncond cache file name when the guidance loss is on) and `ss_ideogram4_dit_autocast`; with the matching options also `ss_ideogram4_training_adapter` (file name) and `_multiplier`, `ss_caption_dropout_rate`, and `ss_ideogram4_lora_ema` / `_decay`.
